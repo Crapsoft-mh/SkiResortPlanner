@@ -117,6 +117,29 @@ function setMode(next) {
   update(true);
 }
 
+// Skidortens kabin på kartan, med kortet som öppnas vid klick.
+function resortMarker(r, airport, trip) {
+  let content = null; // byggs en gång per öppning; Leaflet anropar funktionen vid varje update()
+  const marker = L.marker([r.lat, r.lon], { icon: CABINS[color(r)], alt: r.name, keyboard: false })
+    .bindTooltip(r.name).bindPopup(m => content ??= popup(r, airport, trip, m), popupSize()).addTo(layer);
+  marker.on('popupclose', () => { content = null; });
+  return marker;
+}
+function openResort(r, marker) {
+  map.setView([r.lat, r.lon], Math.max(map.getZoom(), 10), { animate: false });
+  marker.openPopup();
+  $('map').scrollIntoView({ block: 'nearest' });
+}
+// Öppnar en ort även om filtren döljer den; då får den en tillfällig kabin tills kortet stängs.
+function showResort(r) {
+  const hit = shown.find(s => s.r === r);
+  if (hit) return openResort(r, hit.marker);
+  const airport = DATA.airports.find(a => a.iata === airportChoice.value);
+  const marker = resortMarker(r, airport, airport ? trips(r, airport) : {});
+  marker.on('popupclose', () => setTimeout(() => marker.remove()));
+  openResort(r, marker);
+}
+
 function update(refit) {
   const airport = DATA.airports.find(a => a.iata === airportChoice.value);
   const maxMil = Number($('distance').value);
@@ -141,13 +164,10 @@ function update(refit) {
     + (hits.length ? '' : mode === 'train' && !hasTrains(airport) ? `. Vi hittar inga resor från ${airport.name} i tidtabellerna, men det kan ändå gå bussar. Prova bil eller en annan flygplats.` : `. Öka ${mode === 'car' ? 'bilvägen eller ' : ''}restiden, eller sänk fallhöjden.`);
   shown = [];
   $('list').replaceChildren(...hits.map(({ r, trip }) => {
-    let content = null; // byggs en gång per öppning; Leaflet anropar funktionen vid varje update()
-    const marker = L.marker([r.lat, r.lon], { icon: CABINS[color(r)], alt: r.name, keyboard: false })
-      .bindTooltip(r.name).bindPopup(m => content ??= popup(r, airport, trip, m), popupSize()).addTo(layer);
-    marker.on('popupclose', () => { content = null; });
+    const marker = resortMarker(r, airport, trip);
     const button = el('button', r.name, { type: 'button', className: color(r) });
     button.append(el('small', `${ca(trip[mode].min)} · ${mode === 'car' ? mil(trip.car.km) : byten(trip.train.changes)} · ${nr(r.drop)} m fallhöjd${r.pisteKm ? ` · ${nr(r.pisteKm)} km pist` : ''}`));
-    button.onclick = () => { map.setView([r.lat, r.lon], Math.max(map.getZoom(), 10), { animate: false }); marker.openPopup(); $('map').scrollIntoView({ block: 'nearest' }); };
+    button.onclick = () => openResort(r, marker);
     const li = el('li', '');
     li.append(button);
     shown.push({ r, marker, button });

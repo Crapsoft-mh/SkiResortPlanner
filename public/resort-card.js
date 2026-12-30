@@ -93,10 +93,12 @@ function popup(r, airport, { car, train }, marker) {
   hero.append(mountainScene(r), title);
 
   const facts = el('dl', '', { className: 'facts' });
-  facts.append(
+  if (airport) facts.append(
     tile(`Bil från ${airport.iata}`, car ? ca(car.min) : 'för långt', mode === 'car' ? 'chosen' : '', car && mil(car.km)),
     tile('Tåg & buss', train ? ca(train.min) : 'hittades inte', mode === 'train' ? 'chosen' : '',
       train ? `${byten(train.changes)}, till ${train.stop}` : hasTrains(airport) ? `inom ${tid(TIME_LIMIT.train.max)}` : 'tidtabell saknas'),
+  );
+  facts.append(
     tile('Pist', r.pisteKm ? `${nr(r.pisteKm)} km` : 'okänt'),
     tile('Liftar', nr(r.lifts)),
     tile('Fallhöjd', `${nr(r.drop)} m`, 'narrow-only'),
