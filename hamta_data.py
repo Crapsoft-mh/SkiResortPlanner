@@ -38,6 +38,24 @@ AIRPORT_NAMES = {"BGY": "Milano Bergamo", "BTS": "Bratislava", "LTT": "Saint-Tro
                  "BSL": "Basel–Mulhouse", "BLQ": "Bologna", "VRN": "Verona", "ZAG": "Zagreb", "VBS": "Brescia",
                  "JCL": "České Budějovice"}
 
+# Kommunnamnen i källdatan täcker de flesta orter man söker på. Här är resten: pistområdets id -> namn folk använder.
+RESORT_ALIASES = {
+    "412da978bd": ["Argentière"], "ea9dfe26da": ["Chamonix"], "23365b5cea": ["La Tania"], "efaa82d7ae": ["Flaine", "Les Carroz"],
+    "68b126bc31": ["3 Vallées", "Courchevel", "Méribel", "Val Thorens", "Les Menuires", "La Tania"],
+    "db8e38d96b": ["Avoriaz", "Morzine", "Les Gets"], "91c4408526": ["Les Arcs", "La Plagne", "Peisey-Vallandry"],
+    "dec537b602": ["Arc 1600", "Arc 1800", "Arc 1950", "Arc 2000", "Peisey-Vallandry"], "a6e33a705c": ["Espace Killy"],
+    "fc76f378a2": ["Matterhorn", "Cervino"], "0eb3f50550": ["Zürs", "Stuben", "Warth"], "c5107fc2eb": ["Arlberg"], "66e672470a": ["Arlberg"],
+    "8ebbe708c3": ["Bad Hofgastein"], "bbbfaa2781": ["Zell am Ziller", "Gerlos", "Königsleiten"], "0e7ba1fd10": ["Tux"], "fd2502303c": ["Tux"],
+    "37ee9c6ba5": ["Westendorf", "Scheffau", "Going", "Brixen im Thale"], "99cef648d8": ["Kaltenbach"], "31ba9e7c28": ["Maria Alm", "Dienten"],
+    "ebc3833ff7": ["Flachau", "Wagrain", "Alpendorf"], "4d065e674f": ["Innsbruck"],
+    "fd830ae87b": ["Madonna di Campiglio"], "fca6e2a279": ["Ortisei", "St. Ulrich", "Selva", "Wolkenstein", "Sella Ronda"], "dcb15d6d85": ["Ortisei"],
+    "04d84a3789": ["San Cassiano", "La Villa", "Sella Ronda"], "ab79617040": ["Sella Ronda"], "ae637e469a": ["Sella Ronda"],
+    "5ffd86e237": ["Alagna", "Champoluc", "Gressoney"], "6cec3bb376": ["Cavalese"], "748fee00e4": ["Obereggen", "Predazzo", "Pampeago"],
+    "6ff57b9fc9": ["Meransen", "Maranza"], "c8df10ba59": ["Limone Piemonte"], "0295b1657f": ["Bruneck", "Brunico"],
+    "a69a57ca1f": ["Val Senales"], "45625a91e8": ["Solda"], "e0e82fa69c": ["Bohinj"],
+}
+WRONG_PLACES = {"Grechanaya Balka", "Laax GR 2", "Āt"}  # fel i källdatan
+
 
 def inside(lon, lat, poly):
     hit = False
@@ -51,6 +69,12 @@ def km(a, b):
     la1, lo1, la2, lo2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
     h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
     return 12742 * math.asin(math.sqrt(h))
+
+
+def places(p):
+    """Orter vid pistområdet som inte redan står i dess namn; används av sökningen på kartan."""
+    names = RESORT_ALIASES.get(p["id"][:10], []) + [pl["localized"]["en"].get("locality") for pl in p["places"]]
+    return [n for n in dict.fromkeys(names) if n and n not in WRONG_PLACES and n not in p["name"]]
 
 
 def load_resorts():
@@ -75,6 +99,7 @@ def load_resorts():
         out.append({
             "id": p["id"], "name": p["name"],
             "lat": round(center[1], 5), "lon": round(center[0], 5),
+            "places": places(p),
             "countries": sorted({pl["iso3166_1Alpha2"] for pl in p["places"]}),
             "bottom": round(lo), "top": round(hi), "drop": round(hi) - round(lo),
             "lifts": lifts, "pisteKm": round(sum(r["lengthInKm"] for r in runs.values())),

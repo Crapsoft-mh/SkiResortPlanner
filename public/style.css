@@ -8,6 +8,7 @@
   --card: #fff; --tint: #eaf5fc; --track: #d3e6f5; --link: #1f6f9f; --badge: #213d63;
   --page: linear-gradient(160deg, #cfe9f8, #e3ebf8 45%, #f9dce8); --map: #e1eef8; --picture: url(header.svg);
   --sky-a: #9ad6f3; --sky-b: #d6e6f7; --sky-c: #f9d3e2; --rock-a: #6f9bcb; --rock-b: #a9c6e6; --white: #fff; --tree: #2f8f83; --cable: #2b4a70; --stars: 0; --bar: #3a80bd;
+  --glass: rgb(255 255 255 / .34); --glass-top: rgb(255 255 255 / .62); --glass-edge: rgb(255 255 255 / .75); --glass-hover: rgb(33 61 99 / .11);
   --shadow: 74 117 165; color-scheme: light;
 }
 [data-theme=dark] {
@@ -16,6 +17,7 @@
   --card: #1f3054; --tint: #2a3f69; --track: #3a5280; --link: #93cbf2; --badge: #f9c851;
   --page: linear-gradient(160deg, #0f1a33, #18264a 45%, #2f2a50); --map: #1a2a4a; --picture: url(header-dark.svg);
   --sky-a: #0f1d3a; --sky-b: #233a66; --sky-c: #5b4a7c; --rock-a: #4a6b9d; --rock-b: #2f4a78; --white: #b9cbe8; --tree: #1d5a5a; --cable: #7489b4; --stars: 1; --bar: #7cb8ea;
+  --glass: rgb(205 220 250 / .1); --glass-top: rgb(225 235 255 / .24); --glass-edge: rgb(200 220 255 / .28); --glass-hover: rgb(200 220 255 / .16);
   --shadow: 4 9 22; color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -164,6 +166,31 @@ a, .leaflet-container a { color: var(--link); }
 .leaflet-tooltip { background: var(--card); border: 0; border-radius: 10px; color: var(--ink); font: 700 .85rem 'Nunito Variable', system-ui, sans-serif; }
 .leaflet-bar { border: 0 !important; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 10px rgb(var(--shadow) / .2); }
 .leaflet-bar a, .leaflet-bar a:hover { background: var(--card); color: var(--ink); border-color: var(--line); }
+/* Sökrutan på kartan, i glas: suddig karta bakom och en tunn ljus kant. */
+.glass { border: 1px solid var(--glass-edge); background: linear-gradient(170deg, var(--glass-top), var(--glass) 55%); backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: 0 4px 16px rgb(var(--shadow) / .25); }
+.glass { -webkit-backdrop-filter: blur(14px) saturate(150%); }
+#resortSearch { position: absolute; z-index: 1100; top: 14px; left: 14px; width: 268px; cursor: auto; }
+#resortSearch .bar { position: relative; width: 100%; height: 40px; overflow: hidden; border-radius: 20px; transition: width .35s cubic-bezier(.3, 1.3, .5, 1); }
+#resortSearch .bar > svg { position: absolute; left: 12px; top: 11px; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; pointer-events: none; }
+#resort { width: 100%; height: 100%; padding: 0 12px 1px 36px; border: 0; border-radius: 20px; outline: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-overflow: ellipsis; }
+#resort::placeholder { color: inherit; opacity: .82; }
+#resortSearch .bar:has(#resort:focus-visible) { outline: 3px solid #4a90c9; outline-offset: 2px; }
+#resortClear { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+#resortClear:hover { background: var(--glass-hover); }
+#resortClear svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+#resort:placeholder-shown ~ * { display: none; }
+#resort:not(:placeholder-shown) { padding-right: 76px; }
+#resortCount { position: absolute; top: 0; right: 37px; color: inherit; font-weight: 800; line-height: 38px; pointer-events: none; }
+/* Matchar sökningen men ligger utanför de andra filtren. */
+.cabin.far svg, #list button.far::before { opacity: .55; }
+/* Med ett kort öppet krymper rutan till en rund knapp. */
+.card-open #resortSearch .bar:not(:focus-within) { width: 40px; }
+.card-open #resortSearch .bar:not(:focus-within) #resort { padding: 0; opacity: 0; cursor: pointer; }
+.card-open #resortSearch .bar:not(:focus-within) :is(#resortClear, #resortCount) { display: none; }
+@media (prefers-reduced-transparency: reduce) { .glass { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { #resortSearch .bar { transition: none; } }
+
 /* Skidortens kort */
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--card); }
 .leaflet-popup-content-wrapper { padding: 0; overflow: hidden; border-radius: 26px; color: var(--ink); box-shadow: 0 16px 48px rgb(var(--shadow) / .42); }
@@ -247,5 +274,7 @@ a, .leaflet-container a { color: var(--link); }
   #filters { padding: 14px 20px 20px; }
   #map { flex: none; height: 62vh; order: 1; margin: 0 12px; }
   .leaflet-control-zoom { display: none; }
+  #resortSearch { top: 10px; left: 10px; }
+  .card-open #resortSearch:not(:focus-within) { visibility: hidden; }
   .results { order: 2; padding: 18px 12px; }
 }

@@ -1,7 +1,8 @@
 const tid = min => [Math.floor(min / 60) && `${Math.floor(min / 60)} ${t('hours')}`, min % 60 && `${min % 60} min`].filter(Boolean).join(' ') || '0 min';
 const ca = min => t('about', tid(Math.max(5, Math.round(min / 5) * 5)));
 
-const map = L.map('map').setView([46.5, 10.5], 7);
+const map = L.map('map', { zoomControl: false }).setView([46.5, 10.5], 7);
+L.control.zoom({ position: 'topright' }).addTo(map); // sökrutan har vänstra hörnet
 
 // Sol = ljust läge, måne = mörkt. Valet sparas i webbläsaren.
 const root = document.documentElement;
@@ -133,6 +134,12 @@ function showResort(r) {
   openResort(r, marker);
 }
 
+// Så mycket av kartans nederkant som mobilens tangentbord täcker.
+function hiddenByKeyboard() {
+  const view = window.visualViewport, box = $('map').getBoundingClientRect();
+  return view && view.height < innerHeight - 100 ? Math.max(0, Math.min(box.height / 2, box.bottom - view.offsetTop - view.height)) : 0;
+}
+
 function update(refit) {
   const airport = DATA.airports.find(a => a.iata === airportChoice.value);
   const maxMil = Number($('distance').value);
@@ -142,23 +149,30 @@ function update(refit) {
   $('timeOut').textContent = tid(maxMin);
   $('dropOut').textContent = `${nr(minDrop)} m`;
 
-  const hits = !airport ? [] : DATA.resorts
-    .filter(r => r.drop >= minDrop)
-    .map(r => ({ r, trip: trips(r, airport) }))
-    .filter(({ trip }) => trip[mode] && trip[mode].min <= maxMin && (mode === 'train' || trip.car.km <= maxMil * 10))
-    .sort((a, b) => a.trip[mode].min - b.trip[mode].min);
+  // Det man skriver på kartan söker bland alla skidorter; de som ligger utanför övriga filter (far) kommer sist.
+  const { found } = resortFilter;
+  const reachable = (r, trip) => r.drop >= minDrop && trip[mode] && trip[mode].min <= maxMin && (mode === 'train' || trip.car.km <= maxMil * 10);
+  const hits = DATA.resorts
+    .filter(r => found ? found.has(r) : airport)
+    .map(r => ({ r, trip: airport ? trips(r, airport) : {} }))
+    .map(hit => ({ ...hit, far: Boolean(airport) && !reachable(hit.r, hit.trip) }))
+    .filter(({ far }) => found || !far)
+    .sort((a, b) => a.far - b.far || (a.trip[mode]?.min ?? 1e4) - (b.trip[mode]?.min ?? 1e4) || b.r.pisteKm - a.r.pisteKm);
+  const farCount = hits.filter(h => h.far).length;
+  $('resortCount').textContent = nr(hits.length);
 
   layer.clearLayers();
   if (airport) L.marker([airport.lat, airport.lon], { icon: PLANE, zIndexOffset: 1000, keyboard: false })
     .bindTooltip(`${airportName(airport)} (${airport.iata})`).addTo(layer);
 
-  $('count').textContent = !airport ? t('pickAirport') : t('count', hits.length, mode === 'train')
+  $('count').textContent = found ? (hits.length ? t('matching', hits.length, farCount) : t('noResort')) : !airport ? t('pickAirport') : t('count', hits.length, mode === 'train')
     + (hits.length ? '' : mode === 'train' && !hasTrains(airport) ? t('noTrips', airportName(airport)) : t('widen', mode === 'car'));
   shown = [];
-  $('list').replaceChildren(...hits.map(({ r, trip }) => {
+  $('list').replaceChildren(...hits.map(({ r, trip, far }) => {
     const marker = resortMarker(r, airport, trip);
-    const button = el('button', r.name, { type: 'button', className: color(r) });
-    button.append(el('small', [ca(trip[mode].min), mode === 'car' ? t('distance', trip.car.km) : t('changes', trip.train.changes),
+    marker.getElement().classList.toggle('far', far && farCount < hits.length); // bleka bara när det finns något att jämföra med
+    const button = el('button', r.name, { type: 'button', className: far && farCount < hits.length ? `${color(r)} far` : color(r) });
+    button.append(el('small', [far && t('outside'), ...(trip[mode] ? [ca(trip[mode].min), mode === 'car' ? t('distance', trip.car.km) : t('changes', trip.train.changes)] : []),
       t('dropOf', nr(r.drop)), r.pisteKm && t('pisteOf', nr(r.pisteKm))].filter(Boolean).join(' · ')));
     button.onclick = () => openResort(r, marker);
     const li = el('li', '');
@@ -167,9 +181,14 @@ function update(refit) {
     return li;
   }));
   showSnow();
-  if (refit && airport) map.fitBounds(L.latLngBounds([airport, ...hits.map(h => h.r)].map(p => [p.lat, p.lon])).pad(0.08), { maxZoom: 11 });
+  const points = [!found && airport, ...hits.map(h => h.r)].filter(Boolean);
+  if (refit && points.length) map.fitBounds(L.latLngBounds(points.map(p => [p.lat, p.lon])).pad(0.08), { maxZoom: 11, paddingTopLeft: [0, found ? 70 : 0], paddingBottomRight: [0, found ? hiddenByKeyboard() : 0] });
 }
 
+const resortFilter = resortSearch($('resort'), $('resortClear'), DATA.resorts, settled => update(settled), () => {
+  if (shown.length === 1) openResort(shown[0].r, shown[0].marker);
+});
+map.on('popupopen popupclose', e => $('map').classList.toggle('card-open', e.type === 'popupopen')); // rutan krymper undan
 const airportChoice = airportSearch($('airport'), $('airportClear'), $('airportList'), DATA.airports, 'INN', () => update(true));
 for (const radio of document.querySelectorAll('[name=mode]')) radio.onchange = () => setMode(radio.value);
 $('distance').oninput = () => update(false);

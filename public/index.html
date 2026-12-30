@@ -131,7 +131,16 @@
     <p class="note" data-i18n="calculated"></p>
   </section>
 </aside>
-<div id="map"></div>
+<div id="map">
+  <div id="resortSearch" role="search">
+    <div class="glass bar">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="m12 12 4.5 4.5M13 7.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Z"/></svg>
+      <input id="resort" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder=" " data-i18n-placeholder="searchResort" data-i18n-label="searchResort">
+      <output id="resortCount" for="resort" aria-hidden="true"></output>
+      <button id="resortClear" type="button" data-i18n-label="clearSearch" data-i18n-title="clearSearch"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="m2.5 2.5 9 9m0-9-9 9"/></svg></button>
+    </div>
+  </div>
+</div>
 <script src="common.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha256-6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=" crossorigin=""></script>
@@ -143,6 +152,7 @@
 <script src="snowfall.js"></script>
 <script src="resort-card.js"></script>
 <script src="airport-search.js"></script>
+<script src="resort-search.js"></script>
 <script src="app.js"></script>
 <script src="ticker.js"></script>
 </body>

@@ -24,7 +24,7 @@ Kör skripten i den här ordningen. De behöver Python 3 och `curl`, och sparar 
 
 | Skript | Skapar | Innehåll |
 |---|---|---|
-| `hamta_data.py` | `public/data.js` | Skidorter och flygplatser (`--uppdatera` hämtar ny källdata) |
+| `hamta_data.py` | `public/data.js` | Skidorter och flygplatser (`--uppdatera` hämtar ny källdata). Bynamn som sökningen på kartan saknar läggs till i `RESORT_ALIASES` |
 | `berakna_bilvag.py` | `public/drive.js` | Bilväg och restid |
 | `berakna_tag.py` | `public/train.js` | Restid med tåg och buss en vald lördag (`DATE` i skriptet) |
 
