@@ -1,0 +1,163 @@
+const nr = n => n.toLocaleString('sv-SE');
+const mil = km => (km / 10).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mil';
+const tid = min => [Math.floor(min / 60) && `${Math.floor(min / 60)} tim`, min % 60 && `${min % 60} min`].filter(Boolean).join(' ') || '0 min';
+const ca = min => `ca ${tid(Math.max(5, Math.round(min / 5) * 5))}`;
+
+const map = L.map('map').setView([46.5, 10.5], 7);
+
+// Lampan: tänd = ljust läge, släckt = mörkt. Valet sparas i webbläsaren.
+const root = document.documentElement;
+const mapReady = addWinterMap(map, () => root.dataset.theme);
+const showLamp = () => {
+  const lit = root.dataset.theme === 'light';
+  $('lamp').setAttribute('aria-checked', lit);
+  $('lamp').title = lit ? 'Släck lampan' : 'Tänd lampan';
+};
+showLamp();
+$('lamp').onclick = () => {
+  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  const apply = () => {
+    root.dataset.theme = theme;
+    showLamp();
+  };
+  if (document.startViewTransition) document.startViewTransition(apply); else apply();
+  try { localStorage.setItem('theme', theme); } catch { /* privat läge: valet gäller bara nu */ }
+  mapReady.then(setMapTheme => setMapTheme(theme));
+};
+
+const layer = L.layerGroup().addTo(map);
+const sizeIcons = () => $('map').classList.toggle('overview', map.getZoom() < 9);
+map.on('zoomend', sizeIcons);
+sizeIcons();
+
+$('updated').textContent = DATA.updated;
+
+const icon = (className, size, svg) => L.divIcon({ className, html: svg, iconSize: size, iconAnchor: [size[0] / 2, size[1] / 2], popupAnchor: [0, -size[1] / 2 + 2], tooltipAnchor: [size[0] / 2, 0] });
+const cabin = cls => icon(`cabin ${cls}`, [28, 32], '<svg viewBox="0 0 28 32"><path class="arm" d="M14 2v8M8 2h12"/><rect class="body" x="2" y="9" width="24" height="21" rx="7"/><path class="glass" d="M6 14h4.5v7H6zM11.8 14h4.5v7h-4.5zM17.6 14H22v7h-4.4z"/></svg>');
+const CABINS = { yellow: cabin('yellow'), red: cabin('red') };
+const PLANE = icon('plane', [40, 40], '<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>');
+const color = r => r.drop >= 1000 ? 'red' : 'yellow';
+
+// Snö från Open-Meteo: ett anrop per skidort och besök, med värden för dal och topp.
+const PAST_DAYS = 7;
+const snowCache = new Map();
+
+function fetchSnow(r) {
+  if (!snowCache.has(r.id)) {
+    const query = new URLSearchParams({
+      latitude: `${r.lat},${r.lat}`, longitude: `${r.lon},${r.lon}`, elevation: `${r.bottom},${r.top}`,
+      current: 'snow_depth', daily: 'snowfall_sum', past_days: PAST_DAYS, forecast_days: 7, timezone: 'auto',
+    });
+    const request = fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { signal: AbortSignal.timeout(10000) })
+      .then(res => { if (!res.ok) throw new Error(`Open-Meteo svarade ${res.status}`); return res.json(); });
+    request.catch(() => snowCache.delete(r.id));
+    snowCache.set(r.id, request);
+  }
+  return snowCache.get(r.id);
+}
+
+// Snöfallet: styrs av vädret just nu på de orter som visas.
+let shown = [];        // [{ r, marker, button }]
+let snowTimer = 0;
+let snowOff = false;   // användaren har stängt av flingorna under besöket
+
+function showSnow() {
+  const snowy = shown.filter(({ r, marker, button }) => {
+    const snowing = currentSnow(r) > 0;
+    marker.getElement().classList.toggle('snowing', snowing);
+    button.classList.toggle('snowing', snowing);
+    return snowing;
+  });
+  $('snowing').hidden = !snowy.length;
+  const text = !snowy.length ? '' : snowy.length === 1 ? `Det snöar just nu i ${snowy[0].r.name}` : `Det snöar just nu på ${snowy.length} av skidorterna`;
+  const label = text && TEST_SNOW !== null ? `Testläge: ${text}` : text;
+  if ($('snowingText').textContent !== label) $('snowingText').textContent = label;
+  $('snowToggle').textContent = snowOff ? 'Visa snöfall' : 'Stäng av snöfall';
+  // 1 cm i timmen på den snöigaste orten räknas som tätt snöfall.
+  setSnowfall(snowOff ? 0 : Math.max(0, ...snowy.map(({ r }) => currentSnow(r))));
+}
+
+function refreshSnow(delay) {
+  showSnow();
+  clearTimeout(snowTimer);
+  snowTimer = setTimeout(() => loadCurrentSnow(shown.map(s => s.r)).then(showSnow, () => {}), delay);
+}
+$('snowToggle').onclick = () => { snowOff = !snowOff; showSnow(); };
+setInterval(() => { if (!document.hidden) refreshSnow(0); }, SNOW_MAX_AGE);
+
+// Resan från flygplatsen: bil (alltid med sträcka) och tåg/buss (bara där det finns en förbindelse).
+const byten = n => n === 0 ? 'utan byte' : n === 1 ? '1 byte' : `${n} byten`;
+function trips(r, airport) {
+  const key = r.id.slice(0, 10);
+  const car = DRIVE[airport.iata][key], train = TRAIN[airport.iata]?.[key];
+  return {
+    car: car && { km: car[0], min: car[1], lat: car[2], lon: car[3] },
+    train: train && { min: train[0], changes: train[1], stop: train[2], lat: train[3], lon: train[4] },
+  };
+}
+
+// Från en del flygplatser har Transitous inga resor alls; det säger inget om verkligheten.
+const hasTrains = airport => Object.keys(TRAIN[airport.iata] || {}).length > 0;
+
+const TIME_LIMIT = { car: { max: 210, value: 120 }, train: { max: 270, value: 180 } };
+let mode = 'car';
+function setMode(next) {
+  TIME_LIMIT[mode].value = Number($('time').value); // varje färdsätt minns sin restid
+  mode = next;
+  $('time').max = TIME_LIMIT[mode].max;
+  $('time').value = TIME_LIMIT[mode].value;
+  $('distanceField').hidden = mode === 'train';
+  update(true);
+}
+
+function update(refit) {
+  const airport = DATA.airports.find(a => a.iata === airportChoice.value);
+  const maxMil = Number($('distance').value);
+  const maxMin = Number($('time').value);
+  const minDrop = Number($('drop').value);
+  $('distanceOut').textContent = `${maxMil} mil`;
+  $('timeOut').textContent = tid(maxMin);
+  $('dropOut').textContent = `${nr(minDrop)} m`;
+
+  const hits = !airport ? [] : DATA.resorts
+    .filter(r => r.drop >= minDrop)
+    .map(r => ({ r, trip: trips(r, airport) }))
+    .filter(({ trip }) => trip[mode] && trip[mode].min <= maxMin && (mode === 'train' || trip.car.km <= maxMil * 10))
+    .sort((a, b) => a.trip[mode].min - b.trip[mode].min);
+
+  layer.clearLayers();
+  if (airport) L.marker([airport.lat, airport.lon], { icon: PLANE, zIndexOffset: 1000, keyboard: false })
+    .bindTooltip(`${airport.name} (${airport.iata})`).addTo(layer);
+
+  $('count').textContent = !airport ? 'Välj en flygplats för att se skidorter' : (hits.length === 1 ? '1 skidort' : `${hits.length || 'Inga'} skidorter`)
+    + (mode === 'train' ? ' med tåg och buss' : '')
+    + (hits.length ? '' : mode === 'train' && !hasTrains(airport) ? `. Vi hittar inga resor från ${airport.name} i tidtabellerna, men det kan ändå gå bussar. Prova bil eller en annan flygplats.` : `. Öka ${mode === 'car' ? 'bilvägen eller ' : ''}restiden, eller sänk fallhöjden.`);
+  shown = [];
+  $('list').replaceChildren(...hits.map(({ r, trip }) => {
+    let content = null; // byggs en gång per öppning; Leaflet anropar funktionen vid varje update()
+    const marker = L.marker([r.lat, r.lon], { icon: CABINS[color(r)], alt: r.name, keyboard: false })
+      .bindTooltip(r.name).bindPopup(m => content ??= popup(r, airport, trip, m), popupSize()).addTo(layer);
+    marker.on('popupclose', () => { content = null; });
+    const button = el('button', r.name, { type: 'button', className: color(r) });
+    button.append(el('small', `${ca(trip[mode].min)} · ${mode === 'car' ? mil(trip.car.km) : byten(trip.train.changes)} · ${nr(r.drop)} m fallhöjd${r.pisteKm ? ` · ${nr(r.pisteKm)} km pist` : ''}`));
+    button.onclick = () => { map.setView([r.lat, r.lon], Math.max(map.getZoom(), 10), { animate: false }); marker.openPopup(); $('map').scrollIntoView({ block: 'nearest' }); };
+    const li = el('li', '');
+    li.append(button);
+    shown.push({ r, marker, button });
+    return li;
+  }));
+  refreshSnow(700); // vänta tills reglaget står still
+  if (refit && airport) map.fitBounds(L.latLngBounds([airport, ...hits.map(h => h.r)].map(p => [p.lat, p.lon])).pad(0.08), { maxZoom: 11 });
+}
+
+const airportChoice = airportSearch($('airport'), $('airportClear'), $('airportList'), DATA.airports, 'INN', () => update(true));
+for (const radio of document.querySelectorAll('[name=mode]')) radio.onchange = () => setMode(radio.value);
+$('distance').oninput = () => update(false);
+$('distance').onchange = () => update(true);
+$('time').oninput = () => update(false);
+$('time').onchange = () => update(true);
+$('drop').oninput = () => update(false);
+$('filters').onsubmit = e => e.preventDefault();
+// Webbläsaren kan minnas valet efter omladdning.
+const chosen = document.querySelector('[name=mode]:checked')?.value || 'car';
+if (chosen === mode) update(true); else setMode(chosen);

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Sätts före första ritningen så att sidan inte blinkar till i fel läge.
+  try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  catch { document.documentElement.dataset.theme = 'light'; }
+</script>
+<title>Skidorter nära flygplatsen</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha256-qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/@fontsource-variable/nunito@6.0.1/index.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <header>
+    <h1>Hitta skidorten nära flygplatsen</h1>
+    <button id="lamp" type="button" role="switch" aria-label="Lampa: ljust läge">
+      <svg viewBox="0 0 60 92" aria-hidden="true">
+        <circle class="glow" cx="30" cy="50" r="29"/>
+        <path class="wire" d="M30 0v24"/>
+        <circle class="bulb" cx="30" cy="48" r="8"/>
+        <path class="shade" d="M26 22h8q12 4 15 22 0 3-3 3H14q-3 0-3-3 3-18 15-22Z"/>
+        <g class="pull"><path class="wire" d="M43 47v24"/><circle class="knob" cx="43" cy="74" r="4"/></g>
+      </svg>
+    </button>
+  </header>
+  <form id="filters">
+    <div class="field">
+      <label for="airport">Jag landar på</label>
+      <div class="combo">
+        <input id="airport" type="text" role="combobox" aria-expanded="false" aria-controls="airportList" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Sök stad, land eller kod">
+        <button id="airportClear" type="button" aria-label="Rensa vald flygplats" title="Rensa"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="m2.5 2.5 9 9m0-9-9 9"/></svg></button>
+        <ul id="airportList" role="listbox" aria-label="Flygplatser" hidden></ul>
+      </div>
+    </div>
+    <fieldset class="modes">
+      <legend>Jag reser vidare med</legend>
+      <div>
+      <label><input type="radio" name="mode" value="car" checked><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M3 9 7 3q1-1 3-1h9q2 0 3 1l4 5 3 1q2 1 2 3v3H2v-3q0-2 1-3Z"/><path class="window" d="m8 8 2-3.5h4V8ZM16 4.5h3L21.5 8H16Z"/><circle cx="9" cy="15" r="3.5"/><circle cx="24" cy="15" r="3.5"/></svg>Bil</label>
+      <label><input type="radio" name="mode" value="train"><svg viewBox="0 0 32 20" aria-hidden="true"><path d="M1 3q0-1 1-1h17q6 0 11 8 1 2 1 3 0 2-3 2H2q-1 0-1-1Z"/><path class="window" d="M4 5h4v4H4zM10 5h4v4h-4zM16 5h4q3 1 5 4h-9z"/><path d="M1 17h30v1.5H1z"/></svg>Tåg &amp; buss</label>
+      </div>
+    </fieldset>
+    <div class="field" id="distanceField">
+      <label for="distance">Max bilväg <output id="distanceOut" for="distance"></output></label>
+      <input type="range" id="distance" min="1" max="35" step="1" value="15">
+    </div>
+    <div class="field">
+      <label for="time">Max restid <output id="timeOut" for="time"></output></label>
+      <input type="range" id="time" min="15" max="210" step="15" value="120">
+    </div>
+    <div class="field">
+      <label for="drop">Minsta fallhöjd <output id="dropOut" for="drop"></output></label>
+      <input type="range" id="drop" min="100" max="2000" step="50" value="500">
+    </div>
+  </form>
+  <section class="results">
+    <p id="count" role="status"></p>
+    <p class="legend"><span class="yellow"></span>Under 1 000 m fallhöjd <span class="red"></span>1 000 m eller mer</p>
+    <div id="snowing" hidden>
+      <p id="snowingText" role="status"></p>
+      <button id="snowToggle" type="button"></button>
+    </div>
+    <ol id="list"></ol>
+    <p class="note">Bilrestiden är ungefärlig, utan köer och vinterväglag, och räknas till närmaste lift i dalen. Pass som brukar vara vinterstängda undviks. Skiddata: <a href="https://openskimap.org">OpenSkiMap</a> / OpenStreetMap. Flygplatser: <a href="https://ourairports.com">OurAirports</a>. Bilväg: <a href="https://project-osrm.org/">OSRM</a> och <a href="https://valhalla.openstreetmap.de/">Valhalla</a>. Tåg och buss: <a href="https://transitous.org/sources/">Transitous</a>, snabbaste resan en vanlig lördag mitt på dagen, till en hållplats högst 800 m från en lift. Snö: <a href="https://open-meteo.com/">Open-Meteo</a>. Hämtat <span id="updated"></span>.</p>
+  </section>
+</aside>
+<div id="map"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha256-6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=" crossorigin=""></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha256-Hmz4yz61/ZCYeaob82o4P7UGyaWy27+rq85lopTdH8s=" crossorigin=""></script>
+<script src="common.js"></script>
+<script src="data.js"></script>
+<script src="drive.js"></script>
+<script src="winter-map.js"></script>
+<script src="train.js"></script>
+<script src="snowfall.js"></script>
+<script src="resort-card.js"></script>
+<script src="airport-search.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

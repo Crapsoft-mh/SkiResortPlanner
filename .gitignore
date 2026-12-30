@@ -1,0 +1,4 @@
+# Nedladdad källdata och sparade svar; skapas av hamta_data.py, berakna_bilvag.py och berakna_tag.py
+raw/
+__pycache__/
+.DS_Store
