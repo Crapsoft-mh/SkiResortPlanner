@@ -28,7 +28,7 @@ Kör skripten i den här ordningen. De behöver Python 3 och `curl`, och sparar 
 | `berakna_bilvag.py` | `public/drive.js` | Bilväg och restid |
 | `berakna_tag.py` | `public/train.js` | Restid med tåg och buss en vald lördag (`DATE` i skriptet) |
 
-Snöprognosen i headern och "snöar just nu" (`public/forecast.json`) skapas av `hamta_prognos.py`. Den körs två gånger om dagen av GitHub Actions, se `.github/workflows/snoprognos.yml`.
+Snöprognosen i headern och "snöar just nu" (`public/forecast.json`) skapas av `hamta_prognos.py`. GitHub Actions tittar var tredje timme om den behöver förnyas (två, tre gånger om dagen), se `.github/workflows/snoprognos.yml`.
 
 Restiderna är ungefärliga. Tidtabellerna har luckor, särskilt i Frankrike och Italien.
 

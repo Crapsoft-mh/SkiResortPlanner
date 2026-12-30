@@ -1,8 +1,8 @@
-# Hämtar snöprognosen två gånger om dagen och sparar den i repot. Cloudflare publicerar sedan sidan på nytt.
+# Tittar var tredje timme om snöprognosen behöver förnyas (två, tre gånger om dagen) och sparar den i repot. Cloudflare publicerar sedan sidan på nytt.
 name: Snöprognos
 on:
   schedule:
-    - cron: '23 4,15 * * *' # UTC
+    - cron: '23 1-22/3 * * *' # UTC
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - run: python3 hamta_prognos.py
+      - uses: actions/checkout@v5
+      - run: python3 hamta_prognos.py ${{ github.event_name == 'schedule' && '--vid-behov' || '' }}
       - name: Spara prognosen
         run: |
           git config user.name 'github-actions[bot]'
