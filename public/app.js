@@ -5,13 +5,13 @@ const ca = min => `ca ${tid(Math.max(5, Math.round(min / 5) * 5))}`;
 
 const map = L.map('map').setView([46.5, 10.5], 7);
 
-// Lampan: tänd = ljust läge, släckt = mörkt. Valet sparas i webbläsaren.
+// Sol = ljust läge, måne = mörkt. Valet sparas i webbläsaren.
 const root = document.documentElement;
 const mapReady = addWinterMap(map, () => root.dataset.theme);
 const showLamp = () => {
   const lit = root.dataset.theme === 'light';
   $('lamp').setAttribute('aria-checked', lit);
-  $('lamp').title = lit ? 'Släck lampan' : 'Tänd lampan';
+  $('lamp').title = lit ? 'Byt till mörkt läge' : 'Byt till ljust läge';
 };
 showLamp();
 $('lamp').onclick = () => {

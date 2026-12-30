@@ -18,34 +18,28 @@
   --shadow: 4 9 22; color-scheme: dark;
 }
 * { box-sizing: border-box; }
-body { margin: 0; height: 100vh; height: 100dvh; display: flex; background: var(--page) fixed; color: var(--ink); font: 500 16px/1.45 'Nunito Variable', system-ui, sans-serif; }
-aside { width: 470px; flex: none; overflow-y: auto; }
-#map { isolation: isolate; flex: 1; min-width: 0; margin: 14px 14px 14px 0; border-radius: 26px; background: var(--map); box-shadow: 0 8px 24px rgb(var(--shadow) / .2); }
+body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / 470px minmax(0, 1fr); background: var(--page) fixed; color: var(--ink); font: 500 16px/1.45 'Nunito Variable', system-ui, sans-serif; }
+.topbar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: 37px; padding: 6px 16px 0; }
+.flag { width: 27px; height: 17px; border-radius: 4px; box-shadow: 0 1px 3px rgb(var(--shadow) / .4); }
+#lamp { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#lamp:hover { background: var(--track); }
+#lamp svg { width: 23px; height: 23px; }
+#lamp .sun { fill: #f5a81c; stroke: #f5a81c; stroke-width: 2.2; stroke-linecap: round; }
+#lamp .sun circle { stroke: none; }
+#lamp .moon { fill: #ffe9b0; }
+[data-theme=dark] #lamp .sun, [data-theme=light] #lamp .moon { display: none; }
+aside { overflow-y: auto; }
+#map { isolation: isolate; min-width: 0; margin: 14px 14px 14px 0; border-radius: 26px; background: var(--map); box-shadow: 0 8px 24px rgb(var(--shadow) / .2); }
 
-header { height: 276px; margin: 14px 14px 0; padding: 22px 26px; border-radius: 26px; position: relative; background: var(--map) var(--picture) center bottom / cover; }
+/* Illustration och filter i samma box. Ingen overflow: hidden, för flygplatslistan får sticka ut. */
+.panel { position: relative; z-index: 1; margin: 14px 14px 0; border-radius: 26px; background: var(--card); box-shadow: 0 8px 24px rgb(var(--shadow) / .18); }
+.picture { height: 268px; padding: 22px 26px; border-radius: 26px 26px 0 0; position: relative; background: var(--map) var(--picture) center bottom / cover; }
 h1 { margin: 0; max-width: 10.5em; font-size: 1.8rem; line-height: 1.12; font-weight: 850; letter-spacing: -.01em; text-wrap: balance; }
+.lead { margin: 6px 0 0; font-size: 1.1rem; font-weight: 700; }
 
-#lamp { position: absolute; top: 0; right: 20px; width: 64px; height: 98px; padding: 0; border: 0; border-radius: 0 0 20px 20px; background: none; cursor: pointer; transform-origin: 50% 0; }
-#lamp svg { display: block; width: 100%; height: 100%; overflow: visible; }
-#lamp .wire { fill: none; stroke: #213d63; stroke-width: 2; }
-#lamp .shade { fill: var(--red-dark); }
-#lamp .knob { fill: #f7bf3c; }
-#lamp .bulb { fill: #ffe58a; }
-#lamp .glow { fill: #fff3b0; opacity: .75; }
-#lamp .pull { transition: transform .15s; }
-#lamp:hover .pull { transform: translateY(3px); }
-#lamp:active .pull { transform: translateY(9px); }
-[data-theme=dark] #lamp .wire { stroke: #8fa5cb; }
-[data-theme=dark] #lamp .shade { fill: #8d3f50; }
-[data-theme=dark] #lamp .bulb { fill: #54678f; }
-[data-theme=dark] #lamp .glow { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  #lamp:hover { animation: swing 1.4s ease-in-out; }
-  @keyframes swing { 25% { rotate: 5deg; } 60% { rotate: -3deg; } }
-}
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
-#filters { position: relative; margin: -14px 14px 0; padding: 18px 20px 20px; display: grid; gap: 14px; background: var(--card); border-radius: 22px; box-shadow: 0 8px 24px rgb(var(--shadow) / .16); }
+#filters { padding: 16px 24px 22px; display: grid; gap: 14px; }
 label { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; }
 output { color: var(--pine); font-weight: 800; }
 .modes { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -197,11 +191,13 @@ a, .leaflet-container a { color: var(--link); }
 }
 
 @media (max-width: 800px) {
-  body { flex-direction: column; height: auto; }
+  body { display: flex; flex-direction: column; height: auto; }
+  .topbar { flex: none; height: 37px; padding: 6px 12px 0; }
   aside { display: contents; }
-  header { height: clamp(236px, 60vw, 390px); margin: 12px 12px 0; }
+  .panel { margin: 12px 12px 14px; }
+  .picture { height: clamp(228px, 58vw, 380px); }
   h1 { font-size: 1.55rem; }
-  #filters { margin: -14px 12px 14px; z-index: 1; }
+  #filters { padding: 14px 20px 20px; }
   #map { flex: none; height: 62vh; order: 1; margin: 0 12px; }
   .leaflet-control-zoom { display: none; }
   .results { order: 2; padding: 18px 12px; }

@@ -5,29 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
   // Sätts före första ritningen så att sidan inte blinkar till i fel läge.
-  try { document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
-  catch { document.documentElement.dataset.theme = 'light'; }
+  try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; }
+  catch { document.documentElement.dataset.theme = 'dark'; }
 </script>
-<title>Skidorter nära flygplatsen</title>
+<title>The white guide for skiers</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha256-qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/@fontsource-variable/nunito@6.0.1/index.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<header class="topbar">
+  <svg class="flag" viewBox="0 0 32 20" role="img" aria-label="Svenska"><path fill="#1f6bb0" d="M0 0h32v20H0z"/><path fill="#fecb2f" d="M10 0h4v8h18v4H14v8h-4v-8H0V8h10z"/></svg>
+  <button id="lamp" type="button" role="switch" aria-label="Ljust läge">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="5.2"/><path d="M12 1.8v2M12 20.2v2M1.8 12h2M20.2 12h2M4.8 4.8l1.4 1.4M17.8 17.8l1.4 1.4M4.8 19.2l1.4-1.4M17.8 6.2l1.4-1.4"/></g><path class="moon" d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z"/></svg>
+  </button>
+</header>
 <aside>
-  <header>
-    <h1>Hitta skidorten nära flygplatsen</h1>
-    <button id="lamp" type="button" role="switch" aria-label="Lampa: ljust läge">
-      <svg viewBox="0 0 60 92" aria-hidden="true">
-        <circle class="glow" cx="30" cy="50" r="29"/>
-        <path class="wire" d="M30 0v24"/>
-        <circle class="bulb" cx="30" cy="48" r="8"/>
-        <path class="shade" d="M26 22h8q12 4 15 22 0 3-3 3H14q-3 0-3-3 3-18 15-22Z"/>
-        <g class="pull"><path class="wire" d="M43 47v24"/><circle class="knob" cx="43" cy="74" r="4"/></g>
-      </svg>
-    </button>
-  </header>
+  <div class="panel">
+  <div class="picture">
+    <h1 lang="en">The white guide for skiers</h1>
+    <p class="lead" lang="en">Find your spot</p>
+  </div>
   <form id="filters">
     <div class="field">
       <label for="airport">Jag landar på</label>
@@ -57,6 +56,7 @@
       <input type="range" id="drop" min="100" max="2000" step="50" value="500">
     </div>
   </form>
+  </div>
   <section class="results">
     <p id="count" role="status"></p>
     <p class="legend"><span class="yellow"></span>Under 1 000 m fallhöjd <span class="red"></span>1 000 m eller mer</p>
