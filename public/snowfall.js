@@ -1,4 +1,4 @@
-// Snöfall över skärmen när det snöar just nu på någon av de visade skidorterna.
+// Snöfall över skärmen, och väderdata för var det snöar just nu.
 
 // --- Väder: aktuellt snöfall (cm) på toppen, från Open-Meteo ---
 const SNOW_MAX_AGE = 30 * 60 * 1000;

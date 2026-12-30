@@ -20,9 +20,21 @@
 * { box-sizing: border-box; }
 body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) / 470px minmax(0, 1fr); background: var(--page) fixed; color: var(--ink); font: 500 16px/1.45 'Nunito Variable', system-ui, sans-serif; }
 .topbar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: 37px; padding: 6px 16px 0; }
+#waffle { display: grid; place-items: center; width: 32px; height: 32px; margin-right: auto; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#waffle:hover, #waffle:has(+ #menu:popover-open) { background: var(--track); }
+#waffle svg { width: 21px; height: 21px; fill: var(--ink); }
+#menu { position: fixed; inset: 44px auto auto 14px; margin: 0; padding: 10px; border: 0; border-radius: 20px; background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 14px 36px rgb(var(--shadow) / .45); }
+#menu:popover-open { display: grid; grid-template-columns: repeat(3, 92px); gap: 4px; }
+#menu button { display: grid; justify-items: center; gap: 6px; padding: 14px 4px 11px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+#menu button:hover { background: var(--tint); }
+#menu svg { width: 28px; height: 28px; fill: var(--red); }
 .flag { width: 27px; height: 17px; border-radius: 4px; box-shadow: 0 1px 3px rgb(var(--shadow) / .4); }
-#lamp { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
-#lamp:hover { background: var(--track); }
+#lamp, #snowToggle { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#lamp:hover, #snowToggle:hover { background: var(--track); }
+#snowToggle svg { width: 23px; height: 23px; fill: none; stroke: #3a94d6; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme=dark] #snowToggle svg { stroke: #cfe8fb; }
+#snowToggle[aria-checked=false] svg { stroke: var(--soft); opacity: .75; }
+#snowToggle[aria-checked=true] .slash { display: none; }
 #lamp svg { width: 23px; height: 23px; }
 #lamp .sun { fill: #f5a81c; stroke: #f5a81c; stroke-width: 2.2; stroke-linecap: round; }
 #lamp .sun circle { stroke: none; }
@@ -95,7 +107,6 @@ span.red { background: var(--red); }
 #snowing { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 10px 14px; border-radius: 16px; background: var(--tint); font-weight: 700; }
 #snowing[hidden] { display: none; }
 #snowing p { flex: 1; margin: 0; }
-#snowToggle { flex: none; padding: 6px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: inherit; font: inherit; font-size: .85rem; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { #snowToggle { display: none; } }
 .cabin.snowing::after, #list button.snowing::after { content: '❄\FE0E'; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: #fff; color: #2f7fb8; font: 13px/1 system-ui, sans-serif; }
 .cabin.snowing::after { position: absolute; right: -7px; top: 3px; box-shadow: 0 1px 3px rgb(33 61 99 / .4); }

@@ -16,7 +16,16 @@
 </head>
 <body>
 <header class="topbar">
+  <button id="waffle" type="button" popovertarget="menu" aria-label="Meny" title="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="5" r="2.1"/><circle cx="12" cy="5" r="2.1"/><circle cx="19" cy="5" r="2.1"/><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/><circle cx="5" cy="19" r="2.1"/><circle cx="12" cy="19" r="2.1"/><circle cx="19" cy="19" r="2.1"/></svg></button>
+  <nav id="menu" popover aria-label="Meny">
+    <button type="button" data-go="airport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>Flygplats</button>
+    <button type="button" data-go="count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9.5 6l4 7 2-3L22 20Z"/></svg>Skidorter</button>
+    <button type="button" data-go="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 4.5h2.4v2.4h-2.4ZM10.8 11h2.4v6.5h-2.4Z"/></svg>Källor</button>
+  </nav>
   <svg class="flag" viewBox="0 0 32 20" role="img" aria-label="Svenska"><path fill="#1f6bb0" d="M0 0h32v20H0z"/><path fill="#fecb2f" d="M10 0h4v8h18v4H14v8h-4v-8H0V8h10z"/></svg>
+  <button id="snowToggle" type="button" role="switch" aria-label="Snöfall">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12V2.5M12 6.5 9.3 4.2M12 6.5l2.7-2.3"/><path d="M12 12V2.5M12 6.5 9.3 4.2M12 6.5l2.7-2.3" transform="rotate(60 12 12)"/><path d="M12 12V2.5M12 6.5 9.3 4.2M12 6.5l2.7-2.3" transform="rotate(120 12 12)"/><path d="M12 12V2.5M12 6.5 9.3 4.2M12 6.5l2.7-2.3" transform="rotate(180 12 12)"/><path d="M12 12V2.5M12 6.5 9.3 4.2M12 6.5l2.7-2.3" transform="rotate(240 12 12)"/><path d="M12 12V2.5M12 6.5 9.3 4.2M12 6.5l2.7-2.3" transform="rotate(300 12 12)"/><path class="slash" d="M4 4l16 16"/></svg>
+  </button>
   <button id="lamp" type="button" role="switch" aria-label="Ljust läge">
     <svg viewBox="0 0 24 24" aria-hidden="true"><g class="sun"><circle cx="12" cy="12" r="5.2"/><path d="M12 1.8v2M12 20.2v2M1.8 12h2M20.2 12h2M4.8 4.8l1.4 1.4M17.8 17.8l1.4 1.4M4.8 19.2l1.4-1.4M17.8 6.2l1.4-1.4"/></g><path class="moon" d="M20.5 14.6A9 9 0 0 1 9.4 3.5a9 9 0 1 0 11.1 11.1Z"/></svg>
   </button>
@@ -62,10 +71,9 @@
     <p class="legend"><span class="yellow"></span>Under 1 000 m fallhöjd <span class="red"></span>1 000 m eller mer</p>
     <div id="snowing" hidden>
       <p id="snowingText" role="status"></p>
-      <button id="snowToggle" type="button"></button>
     </div>
     <ol id="list"></ol>
-    <p class="note">Bilrestiden är ungefärlig, utan köer och vinterväglag, och räknas till närmaste lift i dalen. Pass som brukar vara vinterstängda undviks. Skiddata: <a href="https://openskimap.org">OpenSkiMap</a> / OpenStreetMap. Flygplatser: <a href="https://ourairports.com">OurAirports</a>. Bilväg: <a href="https://project-osrm.org/">OSRM</a> och <a href="https://valhalla.openstreetmap.de/">Valhalla</a>. Tåg och buss: <a href="https://transitous.org/sources/">Transitous</a>, snabbaste resan en vanlig lördag mitt på dagen, till en hållplats högst 800 m från en lift. Snö: <a href="https://open-meteo.com/">Open-Meteo</a>. Hämtat <span id="updated"></span>.</p>
+    <p class="note" id="sources">Bilrestiden är ungefärlig, utan köer och vinterväglag, och räknas till närmaste lift i dalen. Pass som brukar vara vinterstängda undviks. Skiddata: <a href="https://openskimap.org">OpenSkiMap</a> / OpenStreetMap. Flygplatser: <a href="https://ourairports.com">OurAirports</a>. Bilväg: <a href="https://project-osrm.org/">OSRM</a> och <a href="https://valhalla.openstreetmap.de/">Valhalla</a>. Tåg och buss: <a href="https://transitous.org/sources/">Transitous</a>, snabbaste resan en vanlig lördag mitt på dagen, till en hållplats högst 800 m från en lift. Snö: <a href="https://open-meteo.com/">Open-Meteo</a>. Hämtat <span id="updated"></span>.</p>
   </section>
 </aside>
 <div id="map"></div>

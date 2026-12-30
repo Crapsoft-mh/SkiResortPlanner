@@ -56,10 +56,12 @@ function fetchSnow(r) {
   return snowCache.get(r.id);
 }
 
-// Snöfallet: styrs av vädret just nu på de orter som visas.
+// Snöfallet: lätt snö över skärmen när knappen är på, tätare när det snöar på riktigt på de orter som visas.
 let shown = [];        // [{ r, marker, button }]
 let snowTimer = 0;
-let snowOff = false;   // användaren har stängt av flingorna under besöket
+const LIGHT_SNOW = 0.15;
+let snowOn = true;     // valet sparas i webbläsaren
+try { snowOn = localStorage.getItem('snow') !== 'off'; } catch { /* privat läge */ }
 
 function showSnow() {
   const snowy = shown.filter(({ r, marker, button }) => {
@@ -72,9 +74,10 @@ function showSnow() {
   const text = !snowy.length ? '' : snowy.length === 1 ? `Det snöar just nu i ${snowy[0].r.name}` : `Det snöar just nu på ${snowy.length} av skidorterna`;
   const label = text && TEST_SNOW !== null ? `Testläge: ${text}` : text;
   if ($('snowingText').textContent !== label) $('snowingText').textContent = label;
-  $('snowToggle').textContent = snowOff ? 'Visa snöfall' : 'Stäng av snöfall';
+  $('snowToggle').setAttribute('aria-checked', snowOn);
+  $('snowToggle').title = snowOn ? 'Stäng av snöfallet' : 'Låt det snöa';
   // 1 cm i timmen på den snöigaste orten räknas som tätt snöfall.
-  setSnowfall(snowOff ? 0 : Math.max(0, ...snowy.map(({ r }) => currentSnow(r))));
+  setSnowfall(!snowOn ? 0 : Math.max(LIGHT_SNOW, ...snowy.map(({ r }) => currentSnow(r))));
 }
 
 function refreshSnow(delay) {
@@ -82,7 +85,11 @@ function refreshSnow(delay) {
   clearTimeout(snowTimer);
   snowTimer = setTimeout(() => loadCurrentSnow(shown.map(s => s.r)).then(showSnow, () => {}), delay);
 }
-$('snowToggle').onclick = () => { snowOff = !snowOff; showSnow(); };
+$('snowToggle').onclick = () => {
+  snowOn = !snowOn;
+  try { localStorage.setItem('snow', snowOn ? 'on' : 'off'); } catch { /* valet gäller bara nu */ }
+  showSnow();
+};
 setInterval(() => { if (!document.hidden) refreshSnow(0); }, SNOW_MAX_AGE);
 
 // Resan från flygplatsen: bil (alltid med sträcka) och tåg/buss (bara där det finns en förbindelse).
@@ -158,6 +165,14 @@ $('time').oninput = () => update(false);
 $('time').onchange = () => update(true);
 $('drop').oninput = () => update(false);
 $('filters').onsubmit = e => e.preventDefault();
+// Våffelmenyn: stäng först, annars tar menyknappen tillbaka fokus.
+for (const item of $('menu').querySelectorAll('[data-go]')) item.onclick = () => {
+  $('menu').hidePopover();
+  const target = $(item.dataset.go);
+  if (target === $('airport')) target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: target === $('airport') ? 'center' : 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+};
+
 // Webbläsaren kan minnas valet efter omladdning.
 const chosen = document.querySelector('[name=mode]:checked')?.value || 'car';
 if (chosen === mode) update(true); else setMode(chosen);
