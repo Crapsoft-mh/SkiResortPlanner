@@ -24,6 +24,8 @@ function airportSearch(input, clear, list, airports, first, onPick) {
   build();
   const state = { value: first };
   let options = [], active = -1;
+  let touch = false;    // senaste trycket kom från ett finger
+  let pressing = false; // senaste trycket var i listan
   const label = iata => { if (!iata) return ''; const a = airports.find(x => x.iata === iata); return `${airportName(a)} (${a.iata})`; };
 
   function matches(text) {
@@ -41,7 +43,11 @@ function airportSearch(input, clear, list, airports, first, onPick) {
     active = n;
     [...list.children].forEach((li, i) => li.setAttribute('aria-selected', i === n));
     const li = options.length && list.children[n];
-    if (li) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } else input.removeAttribute('aria-activedescendant');
+    if (li) {
+      input.setAttribute('aria-activedescendant', li.id); 
+      // Bara listan rullar, inte sidan.
+      list.scrollTop = Math.min(li.offsetTop, Math.max(list.scrollTop, li.offsetTop + li.offsetHeight - list.clientHeight));
+    } else input.removeAttribute('aria-activedescendant');
   }
 
   function open(text) {
@@ -52,15 +58,26 @@ function airportSearch(input, clear, list, airports, first, onPick) {
       const name = el('span', label);
       name.append(el('small', country));
       li.append(name, el('b', a.iata));
-      li.onpointerdown = e => e.preventDefault(); // behåll fokus i fältet
+      li.onmousedown = e => e.preventDefault(); // behåll fokus i fältet
       li.onclick = () => pick(i);
       return li;
     }));
     if (!options.length) list.append(el('li', t('noAirport'), { className: 'empty' }));
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
+    fit();
     highlight(text ? (options.length ? 0 : -1) : options.findIndex(o => o.a.iata === state.value));
   }
+
+  // På mobil täcker tangentbordet halva skärmen: låt listan sluta där den synliga ytan slutar.
+  function fit() {
+    if (list.hidden) return;
+    const view = window.visualViewport;
+    const room = touch && view ? view.offsetTop + view.height - list.getBoundingClientRect().top - 10 : Infinity;
+    list.style.maxHeight = `${Math.max(150, Math.min(340, room))}px`;
+  }
+  window.visualViewport?.addEventListener('resize', fit);
+  window.visualViewport?.addEventListener('scroll', fit);
 
   function close() {
     list.hidden = true;
@@ -73,20 +90,38 @@ function airportSearch(input, clear, list, airports, first, onPick) {
     const changed = options[i].a.iata !== state.value;
     state.value = options[i].a.iata;
     close();
-    input.select();
+    if (touch) input.blur(); else input.select(); // på mobil: göm tangentbordet
     if (changed) onPick();
   }
 
-  input.onfocus = () => { input.select(); open(''); };
-  input.onclick = () => { if (list.hidden) { input.select(); open(''); } };
-  input.oninput = () => open(input.value);
-  input.onblur = () => {
+  input.onfocus = () => {
+    if (touch) input.closest('.field').scrollIntoView({ block: 'start' }); // plats för listan ovanför tangentbordet
+    input.select();
+    open('');
+  };
+  input.onclick = () => {
+    if (list.hidden) open('');
+    // Webbläsaren sätter markören efter trycket, så markera texten först därefter.
+    setTimeout(() => { if (input.value === label(state.value)) input.select(); });
+  };
+  input.oninput = () => {
+    // Hamnade texten ändå efter den valda flygplatsen: behåll bara det nyskrivna.
+    const before = label(state.value);
+    if (before && input.value.length > before.length && input.value.startsWith(before)) input.value = input.value.slice(before.length);
+    open(input.value);
+  };
+  function leave() {
     const emptied = !input.value.trim() && state.value;
     if (emptied) state.value = null; // den som suddar texten och går vidare har också rensat
     close();
     if (emptied) onPick();
-  };
-  clear.onpointerdown = e => e.preventDefault();
+  }
+  // Med finger tappar fältet fokus redan innan trycket på en flygplats räknas, och när tangentbordet göms.
+  // Då ska listan vara kvar; den stängs i stället av ett tryck utanför.
+  input.onblur = () => { if (!touch && !pressing) leave(); };
+  document.addEventListener('pointerdown', e => { touch = e.pointerType === 'touch'; pressing = list.contains(e.target); }, true);
+  document.addEventListener('pointerup', e => { if (!list.hidden && !input.parentElement.contains(e.target)) leave(); }, true);
+  clear.onmousedown = e => e.preventDefault();
   clear.onclick = () => {
     const had = state.value;
     state.value = null;
@@ -96,6 +131,7 @@ function airportSearch(input, clear, list, airports, first, onPick) {
     if (had) onPick();
   };
   input.onkeydown = e => {
+    if (e.key === 'Tab') touch = pressing = false;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (list.hidden) open('');

@@ -95,6 +95,7 @@ output { color: var(--pine); font-weight: 800; }
 .modes .window { fill: var(--track); }
 .modes label:has(:checked) .window { fill: #e4f5fb; }
 [hidden] { display: none !important; }
+.field { scroll-margin-top: 14px; }
 .combo { position: relative; margin-top: 6px; }
 #airport { width: 100%; padding: 11px 40px 11px 14px; font: inherit; font-weight: 700; color: inherit; border: 2px solid var(--line); border-radius: 14px; text-overflow: ellipsis;
   background: var(--snow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='m12 12 4.5 4.5M13 7.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Z' fill='none' stroke='%237791b5' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 13px center / 18px; }
@@ -105,7 +106,7 @@ output { color: var(--pine); font-weight: 800; }
 #airportClear:focus-visible { outline: 3px solid #4a90c9; }
 #airportClear svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 #airport:placeholder-shown + #airportClear { display: none; }
-#airportList { position: absolute; z-index: 10; inset: calc(100% + 6px) 0 auto; max-height: 340px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 14px 36px rgb(var(--shadow) / .4); }
+#airportList { overscroll-behavior: contain; position: absolute; z-index: 10; inset: calc(100% + 6px) 0 auto; max-height: 340px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 14px 36px rgb(var(--shadow) / .4); }
 #airportList li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 11px; font-weight: 700; line-height: 1.25; cursor: pointer; }
 #airportList li:hover { background: var(--tint); }
 #airportList li[aria-selected=true] { background: var(--track); }
