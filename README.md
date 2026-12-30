@@ -41,6 +41,10 @@ Restiderna är ungefärliga. Tidtabellerna har luckor, särskilt i Frankrike och
 - Snö och väder: [Open-Meteo](https://open-meteo.com), gratis för icke-kommersiellt bruk
 - Karta: [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://openmaptiles.org) och höjddata från [Tilezen/Mapzen](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 
+## Kontakt
+
+lab@numbernine.se
+
 ## Licens
 
 Koden har [MIT-licens](LICENSE). Datan i `public/data.js`, `public/drive.js` och `public/train.js` följer källornas egna villkor.

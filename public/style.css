@@ -28,12 +28,16 @@ body { margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template: a
 #menu:popover-open { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 #menu button { display: grid; justify-items: center; gap: 6px; padding: 14px 4px 11px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
 #menu button:hover { background: var(--tint); }
-#services { grid-column: 1 / -1; margin-top: 6px; padding: 12px 10px 6px; border-top: 1px solid var(--line); font-size: .87rem; line-height: 1.35; }
-#services h2 { margin: 0; font-size: 1.05rem; font-weight: 850; }
+#services, #about { grid-column: 1 / -1; margin-top: 6px; padding: 12px 10px 6px; border-top: 1px solid var(--line); font-size: .87rem; line-height: 1.35; }
+#services h2, #about h2 { margin: 0; font-size: 1.05rem; font-weight: 850; }
 #services h3 { margin: 12px 0 4px; font-size: .8rem; font-weight: 700; color: var(--soft); }
 #services ul { margin: 0; padding: 0; list-style: none; }
 #services li { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 3px 0; }
 #services li a { font-weight: 800; }
+#about p { margin: 6px 0 0; }
+#about a { font-weight: 800; }
+#about summary { margin-top: 8px; font-weight: 800; cursor: pointer; }
+#about details p { font-size: .8rem; color: var(--soft); }
 #services p { margin: 12px 0 0; font-size: .8rem; color: var(--soft); }
 #menu svg { width: 28px; height: 28px; fill: var(--red); }
 #languages { inset: 44px 14px auto auto; }
