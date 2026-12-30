@@ -1,7 +1,5 @@
-const nr = n => n.toLocaleString('sv-SE');
-const mil = km => (km / 10).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mil';
-const tid = min => [Math.floor(min / 60) && `${Math.floor(min / 60)} tim`, min % 60 && `${min % 60} min`].filter(Boolean).join(' ') || '0 min';
-const ca = min => `ca ${tid(Math.max(5, Math.round(min / 5) * 5))}`;
+const tid = min => [Math.floor(min / 60) && `${Math.floor(min / 60)} ${t('hours')}`, min % 60 && `${min % 60} min`].filter(Boolean).join(' ') || '0 min';
+const ca = min => t('about', tid(Math.max(5, Math.round(min / 5) * 5)));
 
 const map = L.map('map').setView([46.5, 10.5], 7);
 
@@ -11,7 +9,7 @@ const mapReady = addWinterMap(map, () => root.dataset.theme);
 const showLamp = () => {
   const lit = root.dataset.theme === 'light';
   $('lamp').setAttribute('aria-checked', lit);
-  $('lamp').title = lit ? 'Byt till mörkt läge' : 'Byt till ljust läge';
+  $('lamp').title = t(lit ? 'toDark' : 'toLight');
 };
 showLamp();
 $('lamp').onclick = () => {
@@ -71,11 +69,11 @@ function showSnow() {
     return snowing;
   });
   $('snowing').hidden = !snowy.length;
-  const text = !snowy.length ? '' : snowy.length === 1 ? `Det snöar just nu i ${snowy[0].r.name}` : `Det snöar just nu på ${snowy.length} av skidorterna`;
-  const label = text && TEST_SNOW !== null ? `Testläge: ${text}` : text;
+  const text = !snowy.length ? '' : snowy.length === 1 ? t('snowingOne', snowy[0].r.name) : t('snowingMany', snowy.length);
+  const label = text && TEST_SNOW !== null ? t('testMode') + text : text;
   if ($('snowingText').textContent !== label) $('snowingText').textContent = label;
   $('snowToggle').setAttribute('aria-checked', snowOn);
-  $('snowToggle').title = snowOn ? 'Stäng av snöfallet' : 'Låt det snöa';
+  $('snowToggle').title = t(snowOn ? 'snowOff' : 'snowOn');
   // 1 cm i timmen på den snöigaste orten räknas som tätt snöfall.
   setSnowfall(!snowOn ? 0 : Math.max(LIGHT_SNOW, ...snowy.map(({ r }) => currentSnow(r))));
 }
@@ -93,7 +91,6 @@ $('snowToggle').onclick = () => {
 setInterval(() => { if (!document.hidden) refreshSnow(0); }, SNOW_MAX_AGE);
 
 // Resan från flygplatsen: bil (alltid med sträcka) och tåg/buss (bara där det finns en förbindelse).
-const byten = n => n === 0 ? 'utan byte' : n === 1 ? '1 byte' : `${n} byten`;
 function trips(r, airport) {
   const key = r.id.slice(0, 10);
   const car = DRIVE[airport.iata][key], train = TRAIN[airport.iata]?.[key];
@@ -123,6 +120,7 @@ function resortMarker(r, airport, trip) {
   const marker = L.marker([r.lat, r.lon], { icon: CABINS[color(r)], alt: r.name, keyboard: false })
     .bindTooltip(r.name).bindPopup(m => content ??= popup(r, airport, trip, m), popupSize()).addTo(layer);
   marker.on('popupclose', () => { content = null; });
+  marker.resort = r;
   return marker;
 }
 function openResort(r, marker) {
@@ -145,7 +143,7 @@ function update(refit) {
   const maxMil = Number($('distance').value);
   const maxMin = Number($('time').value);
   const minDrop = Number($('drop').value);
-  $('distanceOut').textContent = `${maxMil} mil`;
+  $('distanceOut').textContent = t('limit', maxMil);
   $('timeOut').textContent = tid(maxMin);
   $('dropOut').textContent = `${nr(minDrop)} m`;
 
@@ -157,16 +155,16 @@ function update(refit) {
 
   layer.clearLayers();
   if (airport) L.marker([airport.lat, airport.lon], { icon: PLANE, zIndexOffset: 1000, keyboard: false })
-    .bindTooltip(`${airport.name} (${airport.iata})`).addTo(layer);
+    .bindTooltip(`${airportName(airport)} (${airport.iata})`).addTo(layer);
 
-  $('count').textContent = !airport ? 'Välj en flygplats för att se skidorter' : (hits.length === 1 ? '1 skidort' : `${hits.length || 'Inga'} skidorter`)
-    + (mode === 'train' ? ' med tåg och buss' : '')
-    + (hits.length ? '' : mode === 'train' && !hasTrains(airport) ? `. Vi hittar inga resor från ${airport.name} i tidtabellerna, men det kan ändå gå bussar. Prova bil eller en annan flygplats.` : `. Öka ${mode === 'car' ? 'bilvägen eller ' : ''}restiden, eller sänk fallhöjden.`);
+  $('count').textContent = !airport ? t('pickAirport') : t('count', hits.length, mode === 'train')
+    + (hits.length ? '' : mode === 'train' && !hasTrains(airport) ? t('noTrips', airportName(airport)) : t('widen', mode === 'car'));
   shown = [];
   $('list').replaceChildren(...hits.map(({ r, trip }) => {
     const marker = resortMarker(r, airport, trip);
     const button = el('button', r.name, { type: 'button', className: color(r) });
-    button.append(el('small', `${ca(trip[mode].min)} · ${mode === 'car' ? mil(trip.car.km) : byten(trip.train.changes)} · ${nr(r.drop)} m fallhöjd${r.pisteKm ? ` · ${nr(r.pisteKm)} km pist` : ''}`));
+    button.append(el('small', [ca(trip[mode].min), mode === 'car' ? t('distance', trip.car.km) : t('changes', trip.train.changes),
+      t('dropOf', nr(r.drop)), r.pisteKm && t('pisteOf', nr(r.pisteKm))].filter(Boolean).join(' · ')));
     button.onclick = () => openResort(r, marker);
     const li = el('li', '');
     li.append(button);
@@ -192,6 +190,29 @@ for (const item of $('menu').querySelectorAll('[data-go]')) item.onclick = () =>
   if (target === $('airport')) target.focus({ preventScroll: true });
   target.scrollIntoView({ block: target === $('airport') ? 'center' : 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 };
+
+// Flaggan i headern byter språk.
+for (const item of $('languages').querySelectorAll('[data-lang]')) item.onclick = () => {
+  $('languages').hidePopover();
+  setLanguage(item.dataset.lang);
+};
+function translateMap() {
+  for (const [name, key] of [['in', 'zoomIn'], ['out', 'zoomOut']]) {
+    const button = document.querySelector(`.leaflet-control-zoom-${name}`);
+    button.title = t(key);
+    button.setAttribute('aria-label', t(key));
+  }
+}
+map.on('popupopen', e => e.popup.getElement().querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', t('close')));
+translateMap();
+document.addEventListener('translate', () => {
+  const open = layer.getLayers().find(m => m.isPopupOpen())?.resort;
+  showLamp();
+  translateMap();
+  mapReady.then(setMapTheme => setMapTheme(root.dataset.theme));
+  update(false);
+  if (open) showResort(open); // samma kort igen, på det nya språket
+});
 
 // Webbläsaren kan minnas valet efter omladdning.
 const chosen = document.querySelector('[name=mode]:checked')?.value || 'car';

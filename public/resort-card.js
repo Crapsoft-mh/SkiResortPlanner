@@ -41,7 +41,7 @@ function mountainScene(r) {
   };
   at('peak', `${nr(r.top)} m`, peakX, peak - 6);
   at('valley', `${nr(r.bottom)} m`, 225, base + 12);
-  at('drop', `${nr(r.drop)} m fallhöjd`, peakX - 8, (peak + base) / 2 + 22);
+  at('drop', t('dropOf', nr(r.drop)), peakX - 8, (peak + base) / 2 + 22);
   return box;
 }
 
@@ -60,12 +60,12 @@ function snowPanel([bottom, top]) {
   const next = fall.slice(PAST_DAYS);
 
   const facts = el('dl', '', { className: 'depths' });
-  facts.append(tile('Snödjup topp', depth(top)), tile('Snödjup dal', depth(bottom)), tile('Nysnö förra 7 dygnen', cm(sum(fall.slice(0, PAST_DAYS)))));
+  facts.append(tile(t('depthTop'), depth(top)), tile(t('depthValley'), depth(bottom)), tile(t('lastWeek'), cm(sum(fall.slice(0, PAST_DAYS)))));
 
   // Stapelgraf med fast lägsta skala (10 cm), så att en centimeter inte ser ut som ett snökaos.
   const chart = el('div', '', { className: 'forecast' });
-  const head = el('p', 'Nysnö på toppen, cm per dag');
-  head.append(el('b', `${cm(sum(next))} på 7 dygn`));
+  const head = el('p', t('perDay'));
+  head.append(el('b', t('nextWeek', cm(sum(next)))));
   const bars = el('ol', '', { className: 'days' });
   const max = Math.max(10, ...next.map(v => v ?? 0));
   next.forEach((v, i) => {
@@ -73,13 +73,13 @@ function snowPanel([bottom, top]) {
     const li = el('li', '');
     const bar = el('i', '');
     bar.style.height = `${Math.round((v ?? 0) / max * 54)}px`;
-    li.append(el('b', v == null ? '–' : nr(Math.round(v))), bar, el('span', i === 0 ? 'idag' : date.toLocaleDateString('sv-SE', { weekday: 'short' })));
+    li.append(el('b', v == null ? '–' : nr(Math.round(v))), bar, el('span', i === 0 ? t('today') : date.toLocaleDateString(t('locale'), { weekday: 'short' })));
     bars.append(li);
   });
   chart.append(head, bars);
 
-  const source = el('p', 'Beräknat av vädermodell, inte uppmätt. ', { className: 'source' });
-  source.append(el('a', 'Väderdata: Open-Meteo.com', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }));
+  const source = el('p', `${t('modelled')} `, { className: 'source' });
+  source.append(el('a', t('weatherData'), { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }));
   return [facts, chart, source];
 }
 
@@ -88,35 +88,35 @@ function popup(r, airport, { car, train }, marker) {
 
   const hero = el('header', '', { className: 'hero' });
   const title = el('div', '', { className: 'title' });
-  title.append(el('h2', r.name.replace(/\//g, '/\u200B'), { className: r.name.length > 45 ? 'long' : '' }), el('p', r.countries.map(c => COUNTRIES[c] || c).join(' och ')));
-  if (currentSnow(r) > 0) title.append(el('span', '❄\uFE0E Snöar just nu', { className: 'now' }));
+  title.append(el('h2', r.name.replace(/\//g, '/\u200B'), { className: r.name.length > 45 ? 'long' : '' }), el('p', r.countries.map(c => countryName(c)).join(t('and'))));
+  if (currentSnow(r) > 0) title.append(el('span', `❄\uFE0E ${t('snowingNow')}`, { className: 'now' }));
   hero.append(mountainScene(r), title);
 
   const facts = el('dl', '', { className: 'facts' });
   if (airport) facts.append(
-    tile(`Bil från ${airport.iata}`, car ? ca(car.min) : 'för långt', mode === 'car' ? 'chosen' : '', car && mil(car.km)),
-    tile('Tåg & buss', train ? ca(train.min) : 'hittades inte', mode === 'train' ? 'chosen' : '',
-      train ? `${byten(train.changes)}, till ${train.stop}` : hasTrains(airport) ? `inom ${tid(TIME_LIMIT.train.max)}` : 'tidtabell saknas'),
+    tile(t('carFrom', airport.iata), car ? ca(car.min) : t('tooFar'), mode === 'car' ? 'chosen' : '', car && t('distance', car.km)),
+    tile(t('train'), train ? ca(train.min) : t('notFound'), mode === 'train' ? 'chosen' : '',
+      train ? t('toStop', t('changes', train.changes), train.stop) : hasTrains(airport) ? t('within', tid(TIME_LIMIT.train.max)) : t('noTimetable')),
   );
   facts.append(
-    tile('Pist', r.pisteKm ? `${nr(r.pisteKm)} km` : 'okänt'),
-    tile('Liftar', nr(r.lifts)),
-    tile('Fallhöjd', `${nr(r.drop)} m`, 'narrow-only'),
-    tile('Höjd', `${nr(r.bottom)}–${nr(r.top)} m`, 'narrow-only'),
+    tile(t('piste'), r.pisteKm ? `${nr(r.pisteKm)} km` : t('unknown')),
+    tile(t('lifts'), nr(r.lifts)),
+    tile(t('drop'), `${nr(r.drop)} m`, 'narrow-only'),
+    tile(t('elevation'), `${nr(r.bottom)}–${nr(r.top)} m`, 'narrow-only'),
   );
 
-  const snow = el('section', 'Hämtar snöläget …', { className: 'snow' });
+  const snow = el('section', t('loadingSnow'), { className: 'snow' });
   fetchSnow(r)
     .then(data => snow.replaceChildren(...snowPanel(data)))
-    .catch(() => { snow.textContent = 'Snöläget kunde inte hämtas just nu.'; })
+    .catch(() => { snow.textContent = t('snowFailed'); })
     .finally(() => { if (marker.isPopupOpen()) marker.getPopup().update(); });
 
   const links = el('nav', '', { className: 'links' });
   const link = (text, href) => links.append(el('a', text, { href, target: '_blank', rel: 'noopener' }));
-  if (r.web) link('Webbplats', r.web);
-  link('Pistkarta', `https://openskimap.org/?obj=${r.id}#12/${r.lat}/${r.lon}`);
-  if (car) link('Körväg', `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${airport.lat},${airport.lon};${car.lat},${car.lon}`);
-  if (train) link('Tågresa', `https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${encodeURIComponent(`${airport.name} Airport ${airport.iata}`)}&destination=${train.lat},${train.lon}`);
+  if (r.web) link(t('website'), r.web);
+  link(t('pisteMap'), `https://openskimap.org/?obj=${r.id}#12/${r.lat}/${r.lon}`);
+  if (car) link(t('route'), `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${airport.lat},${airport.lon};${car.lat},${car.lon}`);
+  if (train) link(t('trainTrip'), `https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${encodeURIComponent(`${airport.name} Airport ${airport.iata}`)}&destination=${train.lat},${train.lon}`);
 
   card.append(hero, facts, snow, links);
   return card;

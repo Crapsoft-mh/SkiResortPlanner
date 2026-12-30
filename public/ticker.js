@@ -12,16 +12,17 @@
   } catch { return; }
   if (!rows.length) return;
 
-  const when = updated.toLocaleString('sv-SE', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
   let n = 0;
   const show = () => {
     const { r, cm } = rows[n];
+    const when = updated.toLocaleString(t('locale'), { weekday: 'long', hour: '2-digit', minute: '2-digit' });
     const line = el('span', '', { className: 'line' });
-    line.append(el('span', '❄\uFE0E', { className: 'flake' }), el('span', r.name, { className: 'place' }), el('b', `${cm} cm`), el('span', 'väntas på 3 dagar', { className: 'when' }));
+    line.append(el('span', '❄\uFE0E', { className: 'flake' }), el('span', r.name, { className: 'place' }), el('b', `${cm} cm`), el('span', t('expected'), { className: 'when' }));
     ticker.replaceChildren(line);
-    ticker.title = `Visa ${r.name}. Prognos för toppen de närmaste 3 dygnen, uppdaterad ${when}. Väderdata: Open-Meteo.com`;
+    ticker.title = t('tickerTitle', r.name, when);
   };
   show();
+  document.addEventListener('translate', show);
   ticker.hidden = false;
   ticker.onclick = () => showResort(rows[n].r);
   setInterval(() => {

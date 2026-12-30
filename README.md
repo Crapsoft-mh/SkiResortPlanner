@@ -10,6 +10,10 @@ python3 starta.py
 
 Öppna sedan http://localhost:8123. Lägg till `?testsno` i adressen för att prova snöfallet.
 
+## Språk
+
+Sidan finns på svenska, engelska och franska. All text ligger i `public/i18n.js`, där det också står hur man lägger till ett språk.
+
 ## Publicera
 
 Sidan är statisk och ligger i `public/`. På Cloudflare Pages: inget ramverk, tomt byggkommando och `public` som utdatamapp.

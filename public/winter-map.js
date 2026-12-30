@@ -1,6 +1,6 @@
 // Vinterkarta i samma stil som header.svg: platta pastellfält, blå berg med vita toppar, granar.
 // Kartdata: OpenFreeMap (OpenStreetMap). Höjder: Tilezen/Mapzen.
-const MAP_ATTRIBUTION = 'Höjder: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Tilezen/Mapzen</a>';
+const mapAttribution = () => `${t('heights')}: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Tilezen/Mapzen</a>`;
 
 const MAP_IMAGES = {
   'peak-light': [44, 34, '<path fill="#6f9bcb" d="M2 32 20 4q2-3 4 0l18 28q0 1-2 1H4q-2 0-2-1Z"/><path fill="#8fb4db" d="M22 2q1 0 2 2l18 28q0 1-2 1H26Z"/><path fill="#fff" d="M20 4q2-3 4 0l7 11-4-1-4 4-4-4-6 1Z"/>'],
@@ -32,7 +32,7 @@ const MAP_COLORS = {
 const winterStyle = theme => {
   const c = MAP_COLORS[theme];
   const zoom = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
-  const name = ['coalesce', ['get', 'name:sv'], ['get', 'name:latin'], ['get', 'name']];
+  const name = ['coalesce', ['get', `name:${lang}`], ['get', 'name:latin'], ['get', 'name']];
   const vector = (id, type, layer, filter, paint, extra = {}) =>
     ({ id, type, source: 'osm', 'source-layer': layer, ...(filter && { filter }), paint, ...extra });
   const road = (id, classes, color, width, minzoom) => vector(id, 'line', 'transportation',
@@ -82,7 +82,7 @@ const winterStyle = theme => {
 };
 
 // Lägger vinterkartan på en Leaflet-karta. Typsnittet laddas först, eftersom kartan ritar text med det.
-// Returnerar en funktion som byter mellan 'light' och 'dark'.
+// Returnerar en funktion som ritar om kartan i 'light' eller 'dark', på det språk som är valt.
 async function addWinterMap(map, getTheme) {
   await document.fonts.load("700 16px 'Nunito Bold'", 'aäšž').catch(() => {});
   const images = await Promise.all(Object.entries(MAP_IMAGES).map(async ([id, [w, h, body]]) => {
@@ -95,6 +95,11 @@ async function addWinterMap(map, getTheme) {
   const gl = layer.getMaplibreMap();
   const add = () => { for (const [id, img] of images) if (!gl.hasImage(id)) gl.addImage(id, img, { pixelRatio: 2 }); };
   gl.on('styleimagemissing', add);
-  map.attributionControl.addAttribution(MAP_ATTRIBUTION);
-  return theme => gl.setStyle(winterStyle(theme));
+  let attribution = mapAttribution();
+  map.attributionControl.addAttribution(attribution);
+  return theme => {
+    gl.setStyle(winterStyle(theme));
+    map.attributionControl.removeAttribution(attribution);
+    map.attributionControl.addAttribution(attribution = mapAttribution());
+  };
 }

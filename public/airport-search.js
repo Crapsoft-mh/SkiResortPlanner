@@ -1,7 +1,6 @@
 // Sökbart flygplatsval: skriv stad, land eller flygplatskod. Tangentbord: pilar, Enter, Esc.
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd').replace(/ß/g, 'ss').replace(/ø/g, 'o');
 
-const AIRPORT_COUNTRIES = { ...COUNTRIES, CZ: 'Tjeckien', HR: 'Kroatien', HU: 'Ungern', SK: 'Slovakien' };
 // Andra namn som folk kan söka på.
 const AIRPORT_ALIASES = {
   BGY: 'Orio al Serio Bergamo', BLQ: 'Bologna', BRQ: 'Brünn', BSL: 'Basel Mulhouse', BTS: 'Wien', BZO: 'Bozen', FDH: 'Bodensjön', FKB: 'Baden-Baden',
@@ -12,19 +11,26 @@ const AIRPORT_ALIASES = {
 
 // Returnerar { value } med vald flygplatskod, eller null när valet är rensat. onPick anropas när valet ändras.
 function airportSearch(input, clear, list, airports, first, onPick) {
-  const items = airports.map(a => {
-    const country = AIRPORT_COUNTRIES[a.country] || a.country;
-    return { a, country, name: plain(a.name), alias: plain(AIRPORT_ALIASES[a.iata] || ''), words: plain(`${a.name} ${AIRPORT_ALIASES[a.iata] || ''} ${country} ${a.iata}`) };
-  });
+  // Sökningen förstår namnen på alla språk, oavsett vilket som visas.
+  const languages = Object.keys(TEXT);
+  let items;
+  const build = () => {
+    items = airports.map(a => {
+      const label = airportName(a);
+      const names = languages.flatMap(l => [airportName(a, l), countryName(a.country, l)]).join(' ');
+      return { a, label, country: countryName(a.country), names: languages.map(l => plain(airportName(a, l))), alias: plain(AIRPORT_ALIASES[a.iata] || ''), words: plain(`${a.name} ${AIRPORT_ALIASES[a.iata] || ''} ${names} ${a.iata}`) };
+    }).sort((x, y) => x.label.localeCompare(y.label, lang));
+  };
+  build();
   const state = { value: first };
   let options = [], active = -1;
-  const label = iata => { if (!iata) return ''; const a = airports.find(x => x.iata === iata); return `${a.name} (${a.iata})`; };
+  const label = iata => { if (!iata) return ''; const a = airports.find(x => x.iata === iata); return `${airportName(a)} (${a.iata})`; };
 
   function matches(text) {
     const parts = plain(text).split(/[\s()]+/).filter(Boolean);
     if (!parts.length) return items;
     // Bäst först: exakt kod, namnet börjar så, smeknamnet börjar så, något annat ord börjar så.
-    const rank = i => i.a.iata.toLowerCase() === parts[0] ? 0 : i.name.startsWith(parts[0]) ? 1 : i.alias.startsWith(parts[0]) ? 2 : 3;
+    const rank = i => i.a.iata.toLowerCase() === parts[0] ? 0 : i.names.some(n => n.startsWith(parts[0])) ? 1 : i.alias.startsWith(parts[0]) ? 2 : 3;
     const starts = (i, p) => ` ${i.words}`.split(/(?=[\s\-–(])/).some(w => w.replace(/^[\s\-–(]+/, '').startsWith(p));
     const found = items.filter(i => parts.every(p => starts(i, p)));
     // Ingen ordbörjan stämmer: leta mitt i orden.
@@ -40,17 +46,17 @@ function airportSearch(input, clear, list, airports, first, onPick) {
 
   function open(text) {
     options = matches(text);
-    list.replaceChildren(...options.map(({ a, country }, i) => {
+    list.replaceChildren(...options.map(({ a, label, country }, i) => {
       const li = el('li', '', { id: `airport-${a.iata}` });
       li.setAttribute('role', 'option');
-      const name = el('span', a.name);
+      const name = el('span', label);
       name.append(el('small', country));
       li.append(name, el('b', a.iata));
       li.onpointerdown = e => e.preventDefault(); // behåll fokus i fältet
       li.onclick = () => pick(i);
       return li;
     }));
-    if (!options.length) list.append(el('li', 'Ingen flygplats matchar', { className: 'empty' }));
+    if (!options.length) list.append(el('li', t('noAirport'), { className: 'empty' }));
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     highlight(text ? (options.length ? 0 : -1) : options.findIndex(o => o.a.iata === state.value));
@@ -99,6 +105,7 @@ function airportSearch(input, clear, list, airports, first, onPick) {
       if (list.hidden) open(''); else if (active >= 0) pick(active);
     } else if (e.key === 'Escape' && !list.hidden) { close(); input.select(); }
   };
+  document.addEventListener('translate', () => { build(); close(); });
   close();
   return state;
 }
