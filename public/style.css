@@ -1,6 +1,7 @@
 /* Kartans text: MapLibre behöver ett eget familjenamn för fetstil. */
 @font-face { font-family: 'Nunito Bold'; font-weight: 200 1000; src: url(https://unpkg.com/@fontsource-variable/nunito@6.0.1/files/nunito-latin-ext-wght-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF; }
 @font-face { font-family: 'Nunito Bold'; font-weight: 200 1000; src: url(https://unpkg.com/@fontsource-variable/nunito@6.0.1/files/nunito-latin-wght-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
+@font-face { font-family: 'Londrina Solid'; font-weight: 900; font-display: swap; src: url(https://unpkg.com/@fontsource/londrina-solid@6.0.0/files/londrina-solid-latin-900-normal.woff2) format('woff2'); }
 :root {
   --ink: #213d63; --soft: #56708f; --snow: #f5fafe; --line: #d9e6f2;
   --red: #e5484d; --red-dark: #c2343b; --yellow: #f7bf3c; --yellow-dark: #d99a1c; --pine: #237c71;
@@ -75,8 +76,9 @@ aside { overflow-y: auto; }
 /* Illustration och filter i samma box. Ingen overflow: hidden, för flygplatslistan får sticka ut. */
 .panel { position: relative; z-index: 1; margin: 14px 14px 0; border-radius: 26px; background: var(--card); box-shadow: 0 8px 24px rgb(var(--shadow) / .18); }
 .picture { height: 268px; padding: 22px 26px; border-radius: 26px 26px 0 0; position: relative; background: var(--map) var(--picture) center bottom / cover; }
-h1 { margin: 0; max-width: 10.5em; font-size: 1.8rem; line-height: 1.12; font-weight: 850; letter-spacing: -.01em; text-wrap: balance; }
-.lead { margin: 6px 0 0; font-size: 1.1rem; font-weight: 700; }
+h1, .lead { font-family: 'Londrina Solid', 'Nunito Variable', system-ui, sans-serif; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; }
+h1 { margin: 0; max-width: 10.5em; font-size: 2.3rem; line-height: 1; text-wrap: balance; }
+.lead { margin: 6px 0 0; font-size: 1.3rem; }
 
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
@@ -241,7 +243,7 @@ a, .leaflet-container a { color: var(--link); }
   aside { display: contents; }
   .panel { margin: 12px 12px 14px; }
   .picture { height: clamp(228px, 58vw, 380px); }
-  h1 { font-size: 1.55rem; }
+  h1 { font-size: 1.95rem; }
   #filters { padding: 14px 20px 20px; }
   #map { flex: none; height: 62vh; order: 1; margin: 0 12px; }
   .leaflet-control-zoom { display: none; }
