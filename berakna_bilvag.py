@@ -12,6 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RAW = HERE / "raw"
+SITE = HERE / "public"
 CACHE = RAW / "rutter"
 LIFTS_URL = "https://tiles.openskimap.org/geojson/lifts.geojson"
 OSRM = "https://router.project-osrm.org/table/v1/driving/"
@@ -146,7 +147,7 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True)
     if not (RAW / "lifts.geojson").exists():
         subprocess.run(["curl", "-fsSL", "--compressed", "-o", str(RAW / "lifts.geojson"), LIFTS_URL], check=True)
-    data = json.loads((HERE / "data.js").read_text("utf-8")[len("const DATA = "):].rstrip().rstrip(";"))
+    data = json.loads((SITE / "data.js").read_text("utf-8")[len("const DATA = "):].rstrip().rstrip(";"))
     airports, resorts = data["airports"], data["resorts"]
     ent = entries(resorts)
     ap = [(a["lat"], a["lon"]) for a in airports]
@@ -190,7 +191,7 @@ def main():
     # iata -> skidort -> [km, minuter, lat, lon för insteget]
     out = {iata: {resorts[i]["id"][:10]: [round(k), round(t), *pos] for i, (t, k, pos, _) in rows.items()}
            for iata, rows in drive.items()}
-    (HERE / "drive.js").write_text("const DRIVE = " + json.dumps(out, separators=(",", ":")) + ";\n")
+    (SITE / "drive.js").write_text("const DRIVE = " + json.dumps(out, separators=(",", ":")) + ";\n")
     print(sum(map(len, out.values())), "sträckor ->", "drive.js;", changed, "från Valhalla")
 
 

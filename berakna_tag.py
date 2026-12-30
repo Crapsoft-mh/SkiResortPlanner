@@ -15,7 +15,7 @@ i User-Agent (KLIENT nedan). Byt DATE till en vanlig lördag i kommande säsong 
 import json, subprocess, sys, time
 from collections import defaultdict
 
-from berakna_bilvag import HERE, RAW, km
+from berakna_bilvag import RAW, SITE, km
 
 KLIENT = "ski-map-data-script/1.0"
 DATE = "2027-01-16"
@@ -74,7 +74,7 @@ def valley_stations(resorts):
 
 def main():
     CACHE.mkdir(parents=True, exist_ok=True)
-    data = json.loads((HERE / "data.js").read_text("utf-8")[len("const DATA = "):].rstrip().rstrip(";"))
+    data = json.loads((SITE / "data.js").read_text("utf-8")[len("const DATA = "):].rstrip().rstrip(";"))
     airports, start = data["airports"], terminals(data["airports"])
     grid = defaultdict(list)  # rutor om cirka 1 km för snabb sökning
     for rid, pos in valley_stations(data["resorts"]):
@@ -125,7 +125,7 @@ def main():
                     rows[rid] = row
         out[a["iata"]] = rows
     # iata -> skidort -> [minuter, byten, hållplats, lat, lon]
-    (HERE / "train.js").write_text("const TRAIN = " + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
+    (SITE / "train.js").write_text("const TRAIN = " + json.dumps(out, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
     print(sum(map(len, out.values())), "resor -> train.js;", failed, "misslyckade anrop")
 
 

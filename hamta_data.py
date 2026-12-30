@@ -11,6 +11,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RAW = HERE / "raw"
+SITE = HERE / "public"
 SOURCES = {
     "ski_areas.geojson": "https://tiles.openskimap.org/geojson/ski_areas.geojson",
     "airports.csv": "https://davidmegginson.github.io/ourairports-data/airports.csv",
@@ -110,7 +111,7 @@ def main():
     airports = load_airports(resorts)
     fetched = date.fromtimestamp((RAW / "ski_areas.geojson").stat().st_mtime).isoformat()
     data = {"updated": fetched, "airports": airports, "resorts": resorts}
-    (HERE / "data.js").write_text("const DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
+    (SITE / "data.js").write_text("const DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n", "utf-8")
     print(f"{len(resorts)} skidorter, {len(airports)} flygplatser -> data.js. Kör berakna_bilvag.py om orterna ändrats.")
 
 
