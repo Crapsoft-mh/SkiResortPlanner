@@ -1,15 +1,10 @@
-// Headern: orter där det väntas mest snö, en i taget. forecast.json uppdateras två gånger om dagen av ett jobb på GitHub.
+// Headern: orter där det väntas mest snö, en i taget.
 (async () => {
-  const MAX_AGE = 36 * 3600 * 1000; // har jobbet slutat gå visas hellre ingenting än en gammal prognos
   const ticker = $('ticker');
-  let rows, updated;
-  try {
-    const res = await fetch('forecast.json');
-    const forecast = await res.json();
-    updated = new Date(forecast.updated);
-    if (!(Date.now() - updated < MAX_AGE)) return;
-    rows = forecast.resorts.map(({ id, cm }) => ({ cm, r: DATA.resorts.find(r => r.id.startsWith(id)) })).filter(row => row.r);
-  } catch { return; }
+  await forecastReady;
+  if (!forecast) return;
+  const updated = new Date(forecast.updated);
+  const rows = forecast.resorts.map(({ id, cm }) => ({ cm, r: DATA.resorts.find(r => r.id.startsWith(id)) })).filter(row => row.r);
   if (!rows.length) return;
 
   let n = 0;

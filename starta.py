@@ -8,7 +8,17 @@ class Server(http.server.ThreadingHTTPServer):
     request_queue_size = 128  # standard är 5, då tappas filer när webbläsaren hämtar många samtidigt
 
 
-handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(Path(__file__).resolve().parent / "public"))
+SITE = Path(__file__).resolve().parent / "public"
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):  # samma säkerhetsinställningar som Cloudflare, så att fel syns lokalt
+        for line in (SITE / "_headers").read_text("utf-8").splitlines()[1:]:
+            self.send_header(*line.strip().split(": ", 1))
+        super().end_headers()
+
+
+handler = functools.partial(Handler, directory=str(SITE))
 if __name__ == "__main__":
     print("Öppna http://localhost:8123", flush=True)
     try:

@@ -3,13 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>
-  // Sätts före första ritningen så att sidan inte blinkar till i fel läge.
-  try { document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark'; }
-  catch { document.documentElement.dataset.theme = 'dark'; }
-</script>
+<script src="theme.js"></script>
 <script src="i18n.js"></script>
 <title>The white guide for skiers</title>
+<meta name="description" content="Find ski resorts in the Alps near your airport. Compare travel time by car, train and bus, vertical drop, pistes and the latest snow forecast.">
+<link rel="canonical" href="https://skiresortplanner.pages.dev/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://skiresortplanner.pages.dev/">
+<meta property="og:title" content="The white guide for skiers">
+<meta property="og:description" content="Find ski resorts in the Alps near your airport. Compare travel time by car, train and bus, vertical drop, pistes and the latest snow forecast.">
+<meta property="og:image" content="https://skiresortplanner.pages.dev/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha256-qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/@fontsource-variable/nunito@6.0.1/index.css">
@@ -26,7 +34,30 @@
   <nav id="menu" popover data-i18n-label="menu">
     <button type="button" data-go="airport"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg><span data-i18n="airport"></span></button>
     <button type="button" data-go="count"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 9.5 6l4 7 2-3L22 20Z"/></svg><span data-i18n="resorts"></span></button>
-    <button type="button" data-go="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm-1.2 4.5h2.4v2.4h-2.4ZM10.8 11h2.4v6.5h-2.4Z"/></svg><span data-i18n="sourcesTitle"></span></button>
+    <section id="services" aria-labelledby="servicesTitle">
+      <h2 id="servicesTitle" data-i18n="services"></h2>
+      <h3><span data-i18n="liveData"></span></h3>
+      <ul>
+        <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> <span data-i18n="useSnow"></span></li>
+        <li><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <span data-i18n="useMap"></span></li>
+        <li><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Tilezen/Mapzen</a> <span data-i18n="useHeights"></span></li>
+      </ul>
+      <h3><span data-i18n="savedData"></span> <span id="updated"></span></h3>
+      <ul>
+        <li><a href="https://openskimap.org" target="_blank" rel="noopener">OpenSkiMap</a> <span data-i18n="useSki"></span></li>
+        <li><a href="https://ourairports.com" target="_blank" rel="noopener">OurAirports</a> <span data-i18n="useAirports"></span></li>
+        <li><a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> <span data-i18n="useRoads"></span></li>
+        <li><a href="https://valhalla.openstreetmap.de/" target="_blank" rel="noopener">Valhalla</a> <span data-i18n="useRoads"></span></li>
+        <li><a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> <span data-i18n="useTransit"></span></li>
+      </ul>
+      <h3><span data-i18n="builtWith"></span></h3>
+      <ul>
+        <li><a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a> <span data-i18n="useMapView"></span></li>
+        <li><a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a> <span data-i18n="useMapView"></span></li>
+        <li><a href="https://fonts.google.com/specimen/Nunito" target="_blank" rel="noopener">Nunito</a> <span data-i18n="useFont"></span></li>
+      </ul>
+      <p data-i18n-html="osmCredit"></p>
+    </section>
   </nav>
   <button id="ticker" type="button" hidden></button>
   <div class="tools">
@@ -87,15 +118,14 @@
       <p id="snowingText" role="status"></p>
     </div>
     <ol id="list"></ol>
-    <p class="note" id="sources"><span data-i18n-html="sources"></span> <span data-i18n="fetched"></span> <span id="updated"></span>.</p>
+    <p class="note" data-i18n="calculated"></p>
   </section>
 </aside>
 <div id="map"></div>
-<script>translatePage();</script>
+<script src="common.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha256-6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=" crossorigin=""></script>
 <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha256-Hmz4yz61/ZCYeaob82o4P7UGyaWy27+rq85lopTdH8s=" crossorigin=""></script>
-<script src="common.js"></script>
 <script src="data.js"></script>
 <script src="drive.js"></script>
 <script src="winter-map.js"></script>

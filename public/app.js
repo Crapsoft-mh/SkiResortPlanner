@@ -56,7 +56,6 @@ function fetchSnow(r) {
 
 // Snöfallet: lätt snö över skärmen när knappen är på, tätare när det snöar på riktigt på de orter som visas.
 let shown = [];        // [{ r, marker, button }]
-let snowTimer = 0;
 const LIGHT_SNOW = 0.15;
 let snowOn = true;     // valet sparas i webbläsaren
 try { snowOn = localStorage.getItem('snow') !== 'off'; } catch { /* privat läge */ }
@@ -78,17 +77,13 @@ function showSnow() {
   setSnowfall(!snowOn ? 0 : Math.max(LIGHT_SNOW, ...snowy.map(({ r }) => currentSnow(r))));
 }
 
-function refreshSnow(delay) {
-  showSnow();
-  clearTimeout(snowTimer);
-  snowTimer = setTimeout(() => loadCurrentSnow(shown.map(s => s.r)).then(showSnow, () => {}), delay);
-}
+forecastReady.then(showSnow);
 $('snowToggle').onclick = () => {
   snowOn = !snowOn;
   try { localStorage.setItem('snow', snowOn ? 'on' : 'off'); } catch { /* valet gäller bara nu */ }
   showSnow();
 };
-setInterval(() => { if (!document.hidden) refreshSnow(0); }, SNOW_MAX_AGE);
+setInterval(showSnow, 10 * 60 * 1000); // nytt klockslag, nytt snöfall
 
 // Resan från flygplatsen: bil (alltid med sträcka) och tåg/buss (bara där det finns en förbindelse).
 function trips(r, airport) {
@@ -171,7 +166,7 @@ function update(refit) {
     shown.push({ r, marker, button });
     return li;
   }));
-  refreshSnow(700); // vänta tills reglaget står still
+  showSnow();
   if (refit && airport) map.fitBounds(L.latLngBounds([airport, ...hits.map(h => h.r)].map(p => [p.lat, p.lon])).pad(0.08), { maxZoom: 11 });
 }
 

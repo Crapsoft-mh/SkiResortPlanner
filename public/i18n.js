@@ -1,16 +1,11 @@
 // Språk: all text på sidan. Nytt språk: lägg till ett block i TEXT, en flagga i index.html och en knapp i #languages.
 // Körs i <head>. Fast text i index.html märks med data-i18n (text), data-i18n-html, -title, -label eller -placeholder.
-const sourceLink = (text, href) => `<a href="${href}">${text}</a>`;
-const SOURCES = {
-  ski: sourceLink('OpenSkiMap', 'https://openskimap.org'), airports: sourceLink('OurAirports', 'https://ourairports.com'),
-  osrm: sourceLink('OSRM', 'https://project-osrm.org/'), valhalla: sourceLink('Valhalla', 'https://valhalla.openstreetmap.de/'),
-  transit: sourceLink('Transitous', 'https://transitous.org/sources/'), snow: sourceLink('Open-Meteo', 'https://open-meteo.com/'),
-};
+const OSM = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 
 const TEXT = {
   sv: {
     locale: 'sv-SE',
-    menu: 'Meny', language: 'Språk', airport: 'Flygplats', resorts: 'Skidorter', sourcesTitle: 'Källor',
+    menu: 'Meny', language: 'Språk', airport: 'Flygplats', resorts: 'Skidorter',
     snowfall: 'Snöfall', snowOff: 'Stäng av snöfallet', snowOn: 'Låt det snöa',
     lightMode: 'Ljust läge', toDark: 'Byt till mörkt läge', toLight: 'Byt till ljust läge',
     landingAt: 'Jag landar på', searchAirport: 'Sök stad, land eller kod', clearAirport: 'Rensa vald flygplats', airports: 'Flygplatser', noAirport: 'Ingen flygplats matchar',
@@ -35,12 +30,15 @@ const TEXT = {
     modelled: 'Beräknat av vädermodell, inte uppmätt.', weatherData: 'Väderdata: Open-Meteo.com',
     website: 'Webbplats', pisteMap: 'Pistkarta', route: 'Körväg', trainTrip: 'Tågresa',
     expected: 'väntas på 3 dagar', tickerTitle: (name, when) => `Visa ${name}. Prognos för toppen de närmaste 3 dygnen, uppdaterad ${when}. Väderdata: Open-Meteo.com`,
-    zoomIn: 'Zooma in', zoomOut: 'Zooma ut', close: 'Stäng', heights: 'Höjder', fetched: 'Hämtat',
-    sources: s => `Bilrestiden är ungefärlig, utan köer och vinterväglag, och räknas till närmaste lift i dalen. Pass som brukar vara vinterstängda undviks. Skiddata: ${s.ski} / OpenStreetMap. Flygplatser: ${s.airports}. Bilväg: ${s.osrm} och ${s.valhalla}. Tåg och buss: ${s.transit}, snabbaste resan en vanlig lördag mitt på dagen, till en hållplats högst 800 m från en lift. Snöprognosen överst gäller toppen på orter med minst 40 km pist och uppdateras två gånger om dagen. Snö: ${s.snow}.`,
+    zoomIn: 'Zooma in', zoomOut: 'Zooma ut', close: 'Stäng', heights: 'Höjder',
+    services: 'Data och API:er', liveData: 'Hämtas när du använder sidan', savedData: 'Beräknat i förväg, hämtat', builtWith: 'Byggt med',
+    useSnow: 'Snödjup, snöfall och prognos', useMap: 'Kartan', useHeights: 'Bergen på kartan', useSki: 'Skidorter, pister och liftar', useAirports: 'Flygplatser', useRoads: 'Bilväg och restid', useTransit: 'Resor med tåg och buss', useMapView: 'Visar kartan', useFont: 'Typsnitt',
+    osmCredit: `Kartan, skidorterna och bilvägarna bygger på data från ${OSM} och dess bidragsgivare.`,
+    calculated: 'Bilrestiden är ungefärlig, utan köer och vinterväglag, och räknas till närmaste lift i dalen. Pass som brukar vara vinterstängda undviks. Tåg och buss gäller snabbaste resan en vanlig lördag mitt på dagen, till en hållplats högst 800 m från en lift. Snöprognosen överst gäller toppen på orter med minst 40 km pist och uppdateras två gånger om dagen. Källorna finns i menyn uppe till vänster.',
   },
   en: {
     locale: 'en-GB',
-    menu: 'Menu', language: 'Language', airport: 'Airport', resorts: 'Resorts', sourcesTitle: 'Sources',
+    menu: 'Menu', language: 'Language', airport: 'Airport', resorts: 'Resorts',
     snowfall: 'Snowfall', snowOff: 'Turn off the snowfall', snowOn: 'Let it snow',
     lightMode: 'Light mode', toDark: 'Switch to dark mode', toLight: 'Switch to light mode',
     landingAt: 'I’m landing at', searchAirport: 'Search city, country or code', clearAirport: 'Clear selected airport', airports: 'Airports', noAirport: 'No matching airport',
@@ -65,12 +63,15 @@ const TEXT = {
     modelled: 'Calculated by a weather model, not measured.', weatherData: 'Weather data: Open-Meteo.com',
     website: 'Website', pisteMap: 'Piste map', route: 'Directions', trainTrip: 'Train trip',
     expected: 'expected over 3 days', tickerTitle: (name, when) => `Show ${name}. Forecast for the top over the next 3 days, updated ${when}. Weather data: Open-Meteo.com`,
-    zoomIn: 'Zoom in', zoomOut: 'Zoom out', close: 'Close', heights: 'Elevation', fetched: 'Retrieved',
-    sources: s => `Driving times are approximate, without traffic or winter road conditions, and are measured to the nearest lift in the valley. Passes that usually close in winter are avoided. Ski data: ${s.ski} / OpenStreetMap. Airports: ${s.airports}. Driving: ${s.osrm} and ${s.valhalla}. Train and bus: ${s.transit}, the fastest trip around midday on an ordinary Saturday, to a stop within 800 m of a lift. The snow forecast at the top of the page is for the summit of resorts with at least 40 km of pistes and is updated twice a day. Snow: ${s.snow}.`,
+    zoomIn: 'Zoom in', zoomOut: 'Zoom out', close: 'Close', heights: 'Elevation',
+    services: 'Data and APIs', liveData: 'Fetched as you use the site', savedData: 'Calculated in advance, retrieved', builtWith: 'Built with',
+    useSnow: 'Snow depth, snowfall and forecast', useMap: 'The map', useHeights: 'The mountains on the map', useSki: 'Ski resorts, pistes and lifts', useAirports: 'Airports', useRoads: 'Driving routes and times', useTransit: 'Train and bus trips', useMapView: 'Displays the map', useFont: 'Typeface',
+    osmCredit: `The map, ski resorts and driving routes are based on data from ${OSM} and its contributors.`,
+    calculated: 'Driving times are approximate, without traffic or winter road conditions, and are measured to the nearest lift in the valley. Passes that usually close in winter are avoided. Train and bus times are for the fastest trip around midday on an ordinary Saturday, to a stop within 800 m of a lift. The snow forecast at the top of the page is for the summit of resorts with at least 40 km of pistes and is updated twice a day. The sources are listed in the menu at the top left.',
   },
   fr: {
     locale: 'fr-FR',
-    menu: 'Menu', language: 'Langue', airport: 'Aéroport', resorts: 'Stations', sourcesTitle: 'Sources',
+    menu: 'Menu', language: 'Langue', airport: 'Aéroport', resorts: 'Stations',
     snowfall: 'Chute de neige', snowOff: 'Arrêter la neige', snowOn: 'Faire tomber la neige',
     lightMode: 'Mode clair', toDark: 'Passer en mode sombre', toLight: 'Passer en mode clair',
     landingAt: 'J’atterris à', searchAirport: 'Ville, pays ou code', clearAirport: 'Effacer l’aéroport choisi', airports: 'Aéroports', noAirport: 'Aucun aéroport trouvé',
@@ -95,8 +96,11 @@ const TEXT = {
     modelled: 'Calculé par un modèle météo, non mesuré.', weatherData: 'Données météo : Open-Meteo.com',
     website: 'Site web', pisteMap: 'Plan des pistes', route: 'Itinéraire', trainTrip: 'En train',
     expected: 'attendus en 3 jours', tickerTitle: (name, when) => `Afficher ${name}. Prévisions au sommet pour les 3 prochains jours, mises à jour ${when}. Données météo : Open-Meteo.com`,
-    zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', close: 'Fermer', heights: 'Altitudes', fetched: 'Données du',
-    sources: s => `Les temps de route sont approximatifs, sans bouchons ni conditions hivernales, et calculés jusqu’à la remontée la plus proche dans la vallée. Les cols habituellement fermés en hiver sont évités. Données de ski : ${s.ski} / OpenStreetMap. Aéroports : ${s.airports}. Itinéraires : ${s.osrm} et ${s.valhalla}. Train et bus : ${s.transit}, trajet le plus rapide un samedi ordinaire en milieu de journée, jusqu’à un arrêt à 800 m maximum d’une remontée. Les prévisions de neige en haut de la page concernent le sommet des stations d’au moins 40 km de pistes et sont mises à jour deux fois par jour. Neige : ${s.snow}.`,
+    zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', close: 'Fermer', heights: 'Altitudes',
+    services: 'Données et API', liveData: 'Chargé pendant votre visite', savedData: 'Calculé à l’avance, données du', builtWith: 'Réalisé avec',
+    useSnow: 'Enneigement, chutes de neige et prévisions', useMap: 'La carte', useHeights: 'Le relief de la carte', useSki: 'Stations, pistes et remontées', useAirports: 'Aéroports', useRoads: 'Itinéraires et temps de route', useTransit: 'Trajets en train et bus', useMapView: 'Affichage de la carte', useFont: 'Police de caractères',
+    osmCredit: `La carte, les stations et les itinéraires reposent sur les données d’${OSM} et de ses contributeurs.`,
+    calculated: 'Les temps de route sont approximatifs, sans bouchons ni conditions hivernales, et calculés jusqu’à la remontée la plus proche dans la vallée. Les cols habituellement fermés en hiver sont évités. En train et bus, il s’agit du trajet le plus rapide un samedi ordinaire en milieu de journée, jusqu’à un arrêt à 800 m maximum d’une remontée. Les prévisions de neige en haut de la page concernent le sommet des stations d’au moins 40 km de pistes et sont mises à jour deux fois par jour. Les sources sont indiquées dans le menu en haut à gauche.',
   },
 };
 
@@ -122,7 +126,7 @@ const airportName = (a, language = lang) => AIRPORT_NAMES[language]?.[a.iata] ||
 
 function translatePage() {
   document.documentElement.lang = lang;
-  const each = (attribute, apply) => { for (const node of document.querySelectorAll(`[${attribute}]`)) apply(node, t(node.getAttribute(attribute), SOURCES)); };
+  const each = (attribute, apply) => { for (const node of document.querySelectorAll(`[${attribute}]`)) apply(node, t(node.getAttribute(attribute))); };
   each('data-i18n', (node, text) => { node.textContent = text; });
   each('data-i18n-html', (node, html) => { node.innerHTML = html; });
   each('data-i18n-title', (node, text) => { node.title = text; });

@@ -1,38 +1,22 @@
 // Snöfall över skärmen, och väderdata för var det snöar just nu.
 
-// --- Väder: aktuellt snöfall (cm) på toppen, från Open-Meteo ---
-const SNOW_MAX_AGE = 30 * 60 * 1000;
-const SNOW_CODES = [71, 73, 75, 77, 85, 86]; // WMO-koder för snö, kornsnö och snöbyar
-const snowNow = (() => { // skidort-id -> [hämtad (ms), cm]; sparas så att omladdning inte ger nya anrop
-  try { return new Map(JSON.parse(localStorage.getItem('snowNow')) || []); } catch { return new Map(); }
-})();
+// --- Väder: forecast.json uppdateras två gånger om dagen av ett jobb på GitHub, så att besökarna inte behöver fråga Open-Meteo ---
+const FORECAST_MAX_AGE = 36 * 3600 * 1000; // har jobbet slutat gå visas hellre ingenting än en gammal prognos
+let forecast = null;
+const forecastReady = fetch('forecast.json').then(res => res.json()).then(data => {
+  if (Date.now() - new Date(data.updated) < FORECAST_MAX_AGE) forecast = data;
+}).catch(() => { /* sidan fungerar utan prognos */ });
 
 // Testläge: ?testsno i adressen låtsas att det snöar på var sjunde ort. ?testsno=0.2 ger glesare snö (0-1).
 const testSnow = new URLSearchParams(location.search).get('testsno');
 const TEST_SNOW = testSnow === null ? null : Number(testSnow) || 0.7;
 
+// Snöfall på toppen den här timmen (cm).
 function currentSnow(r) {
   if (TEST_SNOW !== null) return parseInt(r.id.slice(0, 6), 16) % 7 === 0 ? TEST_SNOW : 0;
-  const hit = snowNow.get(r.id);
-  return hit && Date.now() - hit[0] < SNOW_MAX_AGE ? hit[1] : undefined;
-}
-
-async function loadCurrentSnow(resorts) {
-  const missing = resorts.filter(r => currentSnow(r) === undefined);
-  for (let i = 0; i < missing.length; i += 100) {
-    const part = missing.slice(i, i + 100);
-    const query = new URLSearchParams({
-      latitude: part.map(r => r.lat), longitude: part.map(r => r.lon), elevation: part.map(r => r.top),
-      current: 'snowfall,weather_code',
-    });
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${query}`, { signal: AbortSignal.timeout(15000) });
-    if (!res.ok) throw new Error(`Open-Meteo svarade ${res.status}`);
-    [await res.json()].flat().forEach(({ current }, n) => {
-      const cm = SNOW_CODES.includes(current.weather_code) ? Math.max(current.snowfall, 0.05) : current.snowfall || 0;
-      snowNow.set(part[n].id, [Date.now(), cm]);
-    });
-  }
-  if (missing.length) try { localStorage.setItem('snowNow', JSON.stringify([...snowNow])); } catch { /* går bra utan */ }
+  // Varje värde är snöfallet under timmen fram till klockslaget; pågående timme finns alltså i nästa värde.
+  const hour = forecast ? Math.ceil((Date.now() - new Date(forecast.start)) / 3600000) : -1;
+  return (forecast?.snow[r.id.slice(0, 10)]?.[hour] ?? 0) / 10;
 }
 
 // --- Flingor: setSnowfall(0) = uppehåll, 1 = tätt ---
